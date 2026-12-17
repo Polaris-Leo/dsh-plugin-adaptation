@@ -1,0 +1,81 @@
+name: Reusable DSH compatibility check
+
+on:
+  workflow_call:
+    inputs:
+      dsh-version:
+        description: Exact published @deepseek-ai/dsh version, including prerelease if applicable.
+        required: true
+        type: string
+      node-version:
+        description: Node version that meets the runtime and plugin requirements.
+        required: true
+        type: string
+      project-dir:
+        description: Repository-relative directory containing the package manifest and pnpm lockfile.
+        default: '.'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DSH_VERSION: ${{ inputs.dsh-version }}
+      PROJECT_DIR: ${{ inputs.project-dir }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+      - name: Validate inputs
+        id: project
+        shell: bash
+        run: |
+          set -eu
+          if [[ ! "$DSH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            printf '%s\n' 'dsh-version must be an exact published version.' >&2
+            exit 1
+          fi
+          if [[ "$PROJECT_DIR" = /* || "$PROJECT_DIR" = *$'\n'* || "$PROJECT_DIR" = *$'\r'* ]]; then
+            printf '%s\n' 'project-dir must be a single repository-relative path.' >&2
+            exit 1
+          fi
+          root="$(realpath "$GITHUB_WORKSPACE")"
+          project="$(realpath -e -- "$root/$PROJECT_DIR")"
+          if [[ "$project" != "$root" && "$project" != "$root/"* ]]; then
+            printf '%s\n' 'project-dir escaped the checkout.' >&2
+            exit 1
+          fi
+          if [[ ! -f "$project/package.json" || ! -f "$project/pnpm-lock.yaml" ]]; then
+            printf '%s\n' 'The project must contain package.json and pnpm-lock.yaml.' >&2
+            exit 1
+          fi
+          manifest="$(realpath --relative-to="$root" "$project/package.json")"
+          printf 'directory=%s\nmanifest=%s\n' "$project" "$manifest" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ${{ steps.project.outputs.manifest }}
+          run_install: false
+      - name: Install project dependencies
+        working-directory: ${{ steps.project.outputs.directory }}
+        run: pnpm install --frozen-lockfile
+      - name: Install the exact DSH runtime
+        shell: bash
+        run: |
+          set -eu
+          runtime="$(mktemp -d "$RUNNER_TEMP/dsh-runtime.XXXXXXXX")"
+          npm install --prefix "$runtime" --no-audit --no-fund "@deepseek-ai/dsh@$DSH_VERSION"
+          bin="$runtime/node_modules/.bin/dsh"
+          test "$("$bin" --version)" = "$DSH_VERSION"
+          profile_home="$(mktemp -d "$RUNNER_TEMP/dsh-home.XXXXXXXX")"
+          printf 'DSH_BIN=%s\nDSH_HOME=%s\nDSH_TELEMETRY_DISABLED=1\n' "$bin" "$profile_home" >> "$GITHUB_ENV"
+      - name: Run the plugin's compatibility contract
+        working-directory: ${{ steps.project.outputs.directory }}
+        run: pnpm run dsh:compat

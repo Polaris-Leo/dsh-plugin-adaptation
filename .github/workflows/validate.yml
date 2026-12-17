@@ -1,0 +1,38 @@
+name: Validate toolkit
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - run: node --test
+      - run: ./scripts/package.sh ./dist
+      - name: Verify workflow and skill in both archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip=(dist/*.zip)
+          tgz=(dist/*.tgz)
+          skill=skills/dsh-plugin-adaptation/SKILL.md
+          workflow=skills/dsh-plugin-adaptation/references/dsh-compatibility.yml
+          for file in "$skill" "$workflow"; do
+            cmp <(unzip -p "${zip[0]}" "$file") <(tar -xOzf "${tgz[0]}" "package/$file")
+          done
+
+  reusable-workflow:
+    uses: ./.github/workflows/dsh-compatibility.yml
+    with:
+      dsh-version: 0.3.0-rc.3
+      node-version: 24.22.3
+      project-dir: tests/ci-fixture

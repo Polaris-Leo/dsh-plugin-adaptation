@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dsh-plugin-adaptation",
+  "version": "0.1.0",
+  "description": "Adapt and verify DeepSeek Harness plugins against a specific host release.",
+  "repository": "https://github.com/Polaris-Leo/dsh-plugin-adaptation",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "DSH Plugin Adaptation",
+        "shortDescription": "Port and verify plugins for a DeepSeek Harness release"
+      }
+    }
+  }
+}

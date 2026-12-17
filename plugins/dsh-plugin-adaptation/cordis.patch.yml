@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-adaptation
+      name: '@nakiripolaris/dsh-plugin-adaptation'

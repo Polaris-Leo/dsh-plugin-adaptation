@@ -1,0 +1,33 @@
+{
+  "name": "@nakiripolaris/dsh-plugin-adaptation",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin adaptation skill, guide, and workflow",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Polaris-Leo/dsh-plugin-adaptation.git",
+    "directory": "plugins/dsh-plugin-adaptation"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "0.3.0-rc.3"
+  },
+  "exports": {
+    ".": "./dsh.mjs",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "dsh.mjs",
+    "cordis.patch.yml",
+    "plugin.json",
+    "skills/",
+    "LICENSE"
+  ]
+}
