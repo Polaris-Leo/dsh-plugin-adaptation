@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-adaptation-test-probe
+      name: ./skill-probe.mjs
