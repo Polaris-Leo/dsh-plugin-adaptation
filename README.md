@@ -24,13 +24,20 @@ codex plugin marketplace add Polaris-Leo/dsh-plugin-adaptation --ref v0.1.0
 
 ## 在 DSH 使用
 
-下载 [DSH bundle](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases/download/v0.1.0/nakiripolaris-dsh-plugin-adaptation-0.1.0.tgz)。用目标 profile 安装下载的归档。
+从 [GitHub Releases](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases) 获取对应版本的归档，也可用下方打包脚本从当前 checkout 生成归档。
+
+| Bundle 版本 | DSH 宿主兼容范围 |
+| --- | --- |
+| 0.1.1 | `>=0.3.0-rc.1 <0.4.0-0`，包含 0.3.0 的候选版本和 0.3.x 正式版本 |
+| 0.1.0 | `0.3.0-rc.3` |
+
+兼容性矩阵在 rc.1 至 rc.4 上验证 bundle 安装、Web 启动、Skill 注册和工作流资源读取。
 
 ```bash
-dsh plugin --profile web add /absolute/path/to/nakiripolaris-dsh-plugin-adaptation-0.1.0.tgz
+dsh plugin --profile web add /absolute/path/to/nakiripolaris-dsh-plugin-adaptation-0.1.1.tgz
 ```
 
-重启对应 profile，再让助手调用 `dsh-plugin-adaptation`。Desktop 使用应用自带的 CLI 和 `--profile desktop`，安装前正常退出 Desktop。DSH bundle 的运行范围固定为 **0.3.0-rc.3**，其中 Skill 指导可以用于其他版本的适配。只使用 Skill 文件时，也可以将完整的 `skills/dsh-plugin-adaptation/` 目录复制到支持 Agent Skills 的项目技能目录。DSH 的项目级入口包括 `.dsh/skills/` 和 `.agents/skills/`。[DSH 发布指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
+重启对应 profile，再让助手调用 `dsh-plugin-adaptation`。Desktop 使用应用自带的 CLI 和 `--profile desktop`，安装前正常退出 Desktop。Skill 指导也可用于其他 DSH 版本的适配。只使用 Skill 文件时，可以将完整的 `skills/dsh-plugin-adaptation/` 目录复制到支持 Agent Skills 的项目技能目录。DSH 的项目级入口包括 `.dsh/skills/` 和 `.agents/skills/`。[DSH 发布指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
 
 ## 本地验证与打包
 

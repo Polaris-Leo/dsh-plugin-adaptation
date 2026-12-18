@@ -31,8 +31,12 @@ jobs:
           done
 
   reusable-workflow:
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
     uses: ./.github/workflows/dsh-compatibility.yml
     with:
-      dsh-version: 0.3.0-rc.3
+      dsh-version: ${{ matrix.dsh }}
       node-version: 24.22.3
       project-dir: tests/ci-fixture
