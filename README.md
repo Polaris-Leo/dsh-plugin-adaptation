@@ -11,7 +11,7 @@
 | 当前项目，DSH 和 Codex 共用 | `.agents/skills/dsh-plugin-dev/SKILL.md` |
 | 当前 DSH 项目 | `.dsh/skills/dsh-plugin-dev/SKILL.md` |
 | 当前用户的 DSH 项目 | `$DSH_HOME/skills/dsh-plugin-dev/SKILL.md`，默认位于 `~/.dsh/skills/` |
-| 当前用户的 Codex 项目 | `~/.codex/skills/dsh-plugin-dev/SKILL.md` |
+| 当前用户的 Codex 项目 | `~/.agents/skills/dsh-plugin-dev/SKILL.md`，本机 Codex CLI 0.179.0-alpha.5.1 也实测可发现 `~/.codex/skills/dsh-plugin-dev/SKILL.md`，二选一 |
 
 从 `dsh-plugin-adaptation` 迁移时，先备份有自定义修改的旧目录，确认新入口可用后停用旧插件或移出旧 Skill。已有 Git 克隆可用 `git remote set-url origin https://github.com/Polaris-Leo/dsh-plugin-dev.git` 更新地址。调用可复用工作流的项目请同步更新仓库名，参见[接入示例](skills/dsh-plugin-dev/references/workflow.md)。
 

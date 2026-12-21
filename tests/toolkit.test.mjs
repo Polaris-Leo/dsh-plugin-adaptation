@@ -85,3 +85,49 @@ test('corrupt tables and concurrent writer locks prevent mutation', t => {
   assert.equal(run(...example).status, 1)
   assert.equal(data(), before + 'unexpected\n')
 })
+
+test('an empty lesson table can receive its first entry and preserves CRLF', t => {
+  const { data, run, table } = fixture(t)
+  const marker = '| --- | --- | --- | --- | --- |\n'
+  const empty = (data().split(marker)[0] + marker).replaceAll('\n', '\r\n')
+  writeFileSync(table, empty)
+  assert.equal(run('--check').status, 0)
+  assert.equal(run(...example).status, 0)
+  assert.equal(data(), empty + '| ' + example.join(' | ') + ' |\r\n')
+  assert.equal(run('--check').status, 0)
+})
+
+test('host output cannot satisfy a feature probe without its dedicated result', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'probe test '))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'package'))
+  writeFileSync(join(dir, 'package/package.json'), JSON.stringify({
+    name: 'test-bundle', version: '1.0.0', dsh: { bundle: { patch: 'demo.yml' } }
+  }))
+  assert.equal(spawnSync('tar', ['-czf', 'demo.tgz', 'package/package.json'], { cwd: dir }).status, 0)
+  const bin = join(dir, 'mock-host')
+  writeFileSync(bin, `#!/bin/bash
+case "$*" in
+  --version) echo fixture ;;
+  plugin*) exit 0 ;;
+  *--dump-config*) echo '# == test-bundle' ;;
+  *)
+    echo 'dsh web: http://localhost'
+    echo DONE
+    if [[ "$REPORT" == yes ]]; then echo DONE > "$DSH_PROBE_RESULT"; fi
+    sleep 1
+    ;;
+esac
+`, { mode: 0o700 })
+  const run = report => spawnSync('bash', [fileURLToPath(new URL('scripts/verify-web.sh', root)), 'demo.tgz'], {
+    cwd: dir, timeout: 8000, encoding: 'utf8',
+    env: { PATH: process.env.PATH, TMPDIR: dir, DSH_BIN: bin, DSH_PROBE_PATCH: bin,
+      DSH_PROBE_SUCCESS: 'DONE', REPORT: report }
+  })
+  const logsOnly = run('no')
+  assert.equal(logsOnly.status, 1)
+  assert.match(logsOnly.stderr, /Web host exited/)
+  const completed = run('yes')
+  assert.equal(completed.status, 0, completed.stderr)
+  assert.match(completed.stdout, /supplied probe/)
+})

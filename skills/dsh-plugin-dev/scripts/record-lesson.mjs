@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, mkdirSync, rmdirSync, lstatSync, renameSync, unlinkSync } from 'node:fs'
+import { readFileSync, appendFileSync, mkdirSync, rmdirSync, lstatSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const path = fileURLToPath(new URL('../references/lessons.md', import.meta.url))
@@ -33,26 +33,22 @@ function main(args) {
   const preview = args[0] === '--dry-run'
   if (preview) args.shift()
   if (!lstatSync(path).isFile()) throw Error('Expected a regular lessons.md')
-  const source = readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
+  const original = readFileSync(path, 'utf8')
+  const source = original.replace(/\r\n/g, '\n')
   const marker = '| --- | --- | --- | --- | --- |\n'
   const parts = source.split(marker)
   if (parts.length !== 2 || !source.endsWith('\n')) throw Error('Invalid lesson table')
-  for (const line of parts[1].slice(0, -1).split('\n')) {
+  const lines = parts[1] ? parts[1].slice(0, -1).split('\n') : []
+  for (const line of lines) {
     if (row(line.slice(2, -2).split(' | ')) !== line) throw Error('Invalid lesson row')
   }
   if (check) return console.log('Verified lesson rows:', keys.size)
   const next = row(args)
   if (preview) return console.log(next)
-  const tmp = lock + '/next'
-  try {
-    writeFileSync(tmp, source + next + '\n', { flag: 'wx' })
-    renameSync(tmp, path)
-  } catch (error) {
-    if (error.code !== 'EEXIST') {
-      try { unlinkSync(tmp) } catch {}
-    }
-    throw error
+  if (!lstatSync(path).isFile() || readFileSync(path, 'utf8') !== original) {
+    throw Error('Lessons changed. Review the current file before retrying.')
   }
+  appendFileSync(path, next + (original.includes('\r\n') ? '\r\n' : '\n'))
   console.log('Recorded locally:', args[0])
 }
 
@@ -62,6 +58,8 @@ try {
   if (writing) mkdirSync(lock)
   try { main(args) } finally { if (writing) rmdirSync(lock) }
 } catch (error) {
-  console.error(error.message)
+  if (error.code === 'EEXIST') {
+    console.error('Writer lock exists. Check for an active writer before recovering an abandoned lock. See continuous-improvement.md.')
+  } else console.error(error.message)
   process.exitCode = 1
 }

@@ -24,7 +24,16 @@ DSH_BIN="/absolute/path/to/dsh" DSH_EXPECT_VERSION="0.3.0-rc.4" \
 
 支持追加其他明确的 tgz 路径做共存验证。脚本检查 `dsh.bundle.patch`、配置中的组合包层和 Web 启动信号。配置标记基于本次实测版本。若目标版本的输出格式改变，核实启动器再更新匹配规则。没有传入功能探针时，结果只证明安装、合成配置和启动。
 
-项目有本地 probe 时，同时设置 `DSH_PROBE_PATCH` 和 `DSH_PROBE_SUCCESS`。前者为测试 overlay 文件，后者为探针完成全部断言后独立打印的成功行。探针应使用真实宿主服务、独立会话和本地模拟模型。脚本验证后自动停服。UI 测试若需持续访问，可在项目测试脚本中复用以下步骤，确保结束时清理进程和临时目录。
+默认加 `--ignore-scripts`，结果仅适用于禁用生命周期脚本的安装方式。插件或依赖需要安装脚本时，先确认可信和执行授权，再设 `DSH_INSTALL_SCRIPTS=1`，按宿主的常规安装策略重验。排错时显式设置 `DSH_KEEP_FAILED=1` 可在失败时保留私有临时目录。仅在本机查看 install.log、config.log 和 web.log，排查结束清理目录。默认自动清理。
+
+项目有本地 probe 时，同时设置 `DSH_PROBE_PATCH` 和 `DSH_PROBE_SUCCESS`。前者为测试 overlay 文件，后者为单行标记。探针完成全部断言后向专用文件写入标记及换行。仅在日志打印标记不会通过。以下为 Node ESM 探针末尾的示例，运行脚本时设 `DSH_PROBE_SUCCESS=CHECK_OK`。
+
+```js
+const { writeFileSync } = await import('node:fs')
+writeFileSync(process.env.DSH_PROBE_RESULT, 'CHECK_OK\n', { flag: 'wx' })
+```
+
+探针应使用真实宿主服务、独立会话和本地模拟模型。脚本验证后自动停服。UI 测试若需持续访问，可在项目测试脚本中复用以下步骤，确保结束时清理进程和临时目录。
 
 ```bash
 export DSH_HOME="$(mktemp -d)" DSH_TELEMETRY_DISABLED=1
