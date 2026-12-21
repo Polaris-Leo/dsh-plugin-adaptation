@@ -7,3 +7,4 @@
 | chart-edit-scope | Compaction Studio 0.5.4，全局与供应商策略 | 草稿未保存时切换图表模型 | 只更新容量与阈值，保存后核对原编辑范围和草稿，覆盖同名模型 | PR #6，769cc01，切换预览与保存范围回归 |
 | tool-step-recovery | Lazy Tools，DSH 0.3.0-rc.3 | 替换限制失败后下一次请求仍取到旧快照 | 保留最后生效限制，在再次捕获前重试，核对首次恢复请求及真实派发 | PR #1，026e81d，故障注入和 ToolStep 回归 |
 | probe-result-file | DSH 0.3.0-rc.4，Web 功能探针 | 宿主其他组件提前打印了成功标记 | 全部断言通过后再写专用结果文件，只有同名日志时必须判失败 | dsh-plugin-dev 的 toolkit.test.mjs 反例，Studio 0.5.4 与 Lazy Tools 0.3.5 共存实测 |
+| cold-tool-isolation | DSH 0.3.0-rc.4，Web 冷启动对照 | 全新配置仍可能向模型暴露桌面工具，干扰选择并触发无关调用 | 限制为合成工具和发现入口，请求前核对可见集合，派发前再校验。按实际调用顺序和参数判分，分别记录缓存读写、未缓存输入与输出。 | Lazy Tools PR #9，两个版本的独立会话对照和本地模拟派发探针 |
