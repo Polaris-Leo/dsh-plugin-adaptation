@@ -12,3 +12,4 @@
 | dsh-glob-relative | DSH 0.3.0-rc.4，Web standard 文件发现 | 同一目录含 iris.csv，glob 传 ./*.csv 时调用成功但没有命中，传 *.csv 时命中 | 用独立目录和已知样本检查真实返回的文件名，区分空结果和派发失败。当前目录的匹配模式省略 ./ 前缀。 | Lazy Tools PR #9，本机安装包的 Web 模拟模型连续派发两种模式并断言返回内容 |
 | turn-tail-rpc | DSH 0.3.0-rc.4 Web，回合后后台任务 | 组件已挂载但 RPC 通道缺少前导斜线，浏览器报 invalid RPC target | 两端共用以斜线开头的通道，在真实浏览器暂停并释放后台响应，核对回合尾部计数变化 | Lazy Tools PR #9，隔离 Web 与 Chrome 实测，处理中 1 变为已分类 1 |
 | tool-input-delta | DSH 0.3.0-rc.4，工具定义与插件上下文占用 | 只对比工具 JSON 字节或未缓存输入，混入协议开销或缓存变化 | 固定同一请求，分别移除目录、入口声明及全部工具，按总输入差分。另测默认常驻集与全部延迟，逐步统计后续激活和后台请求 | Lazy Tools PR #9，DeepSeek Flash 对 77 份定义的隔离回放，空工具与全量首步输入相差 26910 token |
+| dsh-route-options | DSH 0.3.0-rc.1 至 rc.4 的纯选择式模型菜单 | 取消手填后，只依赖在线目录会使已保存的离线摘要模型无法重新选择 | 按供应商合并已保存的摘要模型，跳过无模型的候选，检查长列表无输入框且摘要候选与策略目标隔离 | Compaction Studio PR #8，tests/scope.test.js 和 scripts/ui/verify.mjs |
