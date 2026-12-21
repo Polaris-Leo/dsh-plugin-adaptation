@@ -10,3 +10,4 @@
 | cold-tool-isolation | DSH 0.3.0-rc.4，Web 冷启动对照 | 全新配置仍可能向模型暴露桌面工具，干扰选择并触发无关调用 | 限制为合成工具和发现入口，请求前核对可见集合，派发前再校验。按实际调用顺序和参数判分，分别记录缓存读写、未缓存输入与输出。 | Lazy Tools PR #9，两个版本的独立会话对照和本地模拟派发探针 |
 | dsh-menu-selection | DSH 0.3.0-rc.1 至 rc.4，设置页菜单 | 首次选中后菜单未关闭，再点触发器只会关掉旧菜单 | 在 Menu 的 onSelect 显式关闭并重置查询，连续选两次并断言弹层消失、草稿和保存范围不变 | Compaction Studio PR #7，scripts/ui/verify.mjs 与四版归档 Web 回归 |
 | dsh-glob-relative | DSH 0.3.0-rc.4，Web standard 文件发现 | 同一目录含 iris.csv，glob 传 ./*.csv 时调用成功但没有命中，传 *.csv 时命中 | 用独立目录和已知样本检查真实返回的文件名，区分空结果和派发失败。当前目录的匹配模式省略 ./ 前缀。 | Lazy Tools PR #9，本机安装包的 Web 模拟模型连续派发两种模式并断言返回内容 |
+| turn-tail-rpc | DSH 0.3.0-rc.4 Web，回合后后台任务 | 组件已挂载但 RPC 通道缺少前导斜线，浏览器报 invalid RPC target | 两端共用以斜线开头的通道，在真实浏览器暂停并释放后台响应，核对回合尾部计数变化 | Lazy Tools PR #9，隔离 Web 与 Chrome 实测，处理中 1 变为已分类 1 |

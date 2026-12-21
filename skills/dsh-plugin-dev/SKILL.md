@@ -12,6 +12,7 @@ description: 开发、调试、适配和验证 DeepSeek Harness（DSH）插件�
 - **新功能或修复**。从一个可观测动作出发，沿入口、服务、配置和持久化追踪调用。先复现问题或写失败用例，再做最小修改。按需读[插件结构与开发](references/development.md)。
 - **升级或兼容性检查**。核对本机 CLI、上游发行版和 npm 实际归档。分别报告必须修改、可选优化、已兼容和证据不足的部分。仅要求检查时止于诊断。按需读[版本适配与故障定位](references/compatibility.md)。涉及工具捕获与恢复时参照 [Lazy Tools 的 rc.3 迁移记录](references/rc3-lazy-tools.md)。
 - **页面、压缩策略或工具可见性**。用[两个实战案例](references/cases.md)选择相关回归用例。保留原有配置键与工具 ID，区分编辑范围、预览对象和实际执行范围。
+- **后台对话、回合结束自动收集或进度展示**。读[后台任务与回合状态](references/background-tasks.md)，按任务选择无会话请求或独立 Agent，验证前台隔离、取消和状态归属。
 - **验证与发布**。读[验收与发布流程](references/release.md)。使用[隔离 Web 验证脚本](scripts/verify-web.sh)测试可信归档。脚本只做本地安装与启动检查，可接入项目自己的功能探针，不会推送或发布。验收表和可复用 GitHub Actions 见[适配工作流](references/workflow.md)。
 
 ## 实施与验收
