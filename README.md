@@ -4,20 +4,9 @@
 
 ## 安装
 
-在要维护的项目根目录运行下面的命令。它只复制 [skills/dsh-plugin-adaptation](skills/dsh-plugin-adaptation) 目录，包含 `SKILL.md` 和三份参考资料。无需 npm 安装、编译或注册插件。
-
-```sh
-(
-  set -eu
-  source_dir="$(mktemp -d)"
-  trap 'rm -rf -- "$source_dir"' EXIT
-  git clone --quiet --depth 1 https://github.com/Polaris-Leo/dsh-plugin-adaptation.git "$source_dir"
-  mkdir -p .agents/skills
-  cp -R "$source_dir/skills/dsh-plugin-adaptation" .agents/skills/
-)
-```
-
-也可以直接下载仓库，将完整的 `skills/dsh-plugin-adaptation/` 目录复制到以下任意一个位置。更新前请备份本地修改。
+1. [下载仓库 ZIP](https://github.com/Polaris-Leo/dsh-plugin-adaptation/archive/refs/heads/main.zip) 并解压，或克隆本仓库。找到 [skills/dsh-plugin-adaptation](skills/dsh-plugin-adaptation)，确认里面有 `SKILL.md` 和 `references/` 下的三份参考资料。
+2. 选择下表中的一个位置，通常用项目的 `.agents/skills/`。确认目标路径没有经过符号链接。若已有同名目录，先将旧目录移到技能目录之外备份，避免合并覆盖。
+3. 将完整的 `dsh-plugin-adaptation` 目录移入所选位置，再打开项目。无需安装 npm 包、编译或注册插件。
 
 | 使用范围 | 安装后的入口 |
 | --- | --- |
