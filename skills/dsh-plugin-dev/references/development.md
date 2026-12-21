@@ -60,7 +60,7 @@
 在 0.3.0-rc.1 至 rc.4 的 Web 端，先核对宿主模块表和实际导出。共享组件可从 `@deepseek-ai/dsh-client-ui-primitives/client` 引入，构建时将它与使用到的 React、React DOM 标为 external。用宿主的 Button、Input、SegmentedControl、图标与主题令牌。Input 的 className 落在包裹元素，检查带单位的数字框是否被通用 span 样式撑出边界。
 
 - 宿主组件的字体和焦点环交给宿主样式。即使使用 `:where(button)`，外层插件类仍有选择器权重，后加载的 `font: inherit` 会覆盖同权重的小号按钮和分段标签。用键盘 Tab 触发焦点，在浅色和深色下对照宿主检查计算字号、行高、字重和内边距。对使用 outline 的焦点环，检查样式、宽度、颜色与偏移，断言线型可见、宽度大于零、颜色非透明，并通过截图确认两个主题下焦点环均清晰可见。参考[自动压缩控件回归](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/11)。
-- 清理设置页 CSS 时检查选择器的作用范围及被删除规则原本覆盖的样式。对普通保存行，先在无草稿、无提示时对照按钮检查高度、背景、内边距和边框，再修改字段，触发预览区警告并同时核对底栏草稿提示的字号与行高。放弃修改后核对提示消失、布局恢复。参考[双主题回归用例](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/12)。
+- 清理设置页 CSS 时检查选择器的作用范围及被删除规则原本覆盖的样式。在浅色和深色主题下各执行一次完整检查。无修改时，对照宿主检查普通保存行的高度、背景、内边距和边框。修改字段触发预览区警告，分别核对预览区警告和底栏草稿提示的字号与行高。放弃修改后确认两处提示消失、布局恢复。参考[双主题回归用例](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/12)。
 - 替换自绘标签和原生提示时，检查组件实际转发的属性。Tag 不转发 id，可将 id 留在外层以维持 aria-describedby。用 Tooltip 包裹选择按钮时，重复选项名的提示可用 onlyWhenClipped，菜单打开时禁用提示。悬停后验证实际提示和菜单遮挡情况。
 - 固定选项用 Button 触发受控 Menu，开启 portal 和 minWidthFromAnchor。在 onSelect 里显式关闭，再通知业务层。仅在允许搜索时传入搜索配置并在关闭时重置查询。搜索模式可能有独立最小宽度，验证空查询和菜单边缘对齐。纯选择模式要用长列表验证没有输入框，测试键盘选中、再次打开、按 Esc 和重复选中。
 - 同行的 Input 和来源菜单要量外框。DSH 0.3.0-rc.4 Web 的 Input 外层使用 content-box，在 1 倍像素密度下 32px 高度加边框实测为 34px，Button 使用 border-box。只对这两个控件的外层统一 box-sizing、总高度和主题圆角，保留宿主的键盘焦点和悬停样式。分别在默认、展开和选中后比对 getBoundingClientRect() 的 top、height 和 bottom，并用窄屏检查是否横向溢出。
