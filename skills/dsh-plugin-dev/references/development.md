@@ -54,3 +54,11 @@
 ## 只需 Skill 时
 
 完整目录含 `SKILL.md` 及其引用的资源。项目内可放在 `.agents/skills/<name>/` 供支持该路径的宿主发现，或按目标 DSH 的约定放在 `.dsh/skills/<name>/`。在新项目排除同名插件和旧副本，用标准 Agent 验证实际来源、调用结果和相对引用。移除测试副本后确认入口消失。按需在 GitHub 保存源目录，无需制作 npm 插件。
+
+## DSH 设置页的跨平台控件
+
+在 0.3.0-rc.1 至 rc.4 的 Web 端，先核对宿主模块表和实际导出。共享组件可从 `@deepseek-ai/dsh-client-ui-primitives/client` 引入，构建时将它与使用到的 React、React DOM 标为 external。用宿主的 Button、Input、SegmentedControl、图标与主题令牌。Input 的 className 落在包裹元素，检查带单位的数字框是否被通用 span 样式撑出边界。
+
+- 固定选项用受控 Menu，开启 portal 和 minWidthFromAnchor。在 onSelect 里显式关闭并重置搜索，再通知业务层。测试第二次打开、按 Esc、重复选中和空查询。搜索模式可能有独立最小宽度，验证实际触发器与菜单边缘。
+- 允许手输 ID 时保留输入焦点和输入法组合事件。可把 MenuSurface 挂到文档层，滚动区域放在其内部，避免背景随列表滚走。点击外部时同时判断输入区和弹层，滚动、缩放、过滤后重新计算位置。
+- 用真实安装归档覆盖长名称、空结果、快捷键、主题切换和打开菜单后缩小视口。区分平台样式模拟、不同系统的 Web 测试与原生 Desktop 验证。参考[自动压缩的跨平台用例](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/7)。
