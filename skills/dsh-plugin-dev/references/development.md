@@ -59,7 +59,8 @@
 
 在 0.3.0-rc.1 至 rc.4 的 Web 端，先核对宿主模块表和实际导出。共享组件可从 `@deepseek-ai/dsh-client-ui-primitives/client` 引入，构建时将它与使用到的 React、React DOM 标为 external。用宿主的 Button、Input、SegmentedControl、图标与主题令牌。Input 的 className 落在包裹元素，检查带单位的数字框是否被通用 span 样式撑出边界。
 
-- 固定选项用 Button 触发受控 Menu，开启 portal 和 minWidthFromAnchor。在 onSelect 里显式关闭，再通知业务层。仅在允许搜索时传入搜索配置并在关闭时重置查询。搜索模式可能有独立最小宽度，验证空查询和菜单边缘对齐。纯选择模式要用长列表验证没有输入框，测试键盘选中、再次打开、按 Esc 和重复选中。统一外观时在浅色和深色下比较触发器的实际边框、阴影、圆角和箭头位置。
+- 固定选项用 Button 触发受控 Menu，开启 portal 和 minWidthFromAnchor。在 onSelect 里显式关闭，再通知业务层。仅在允许搜索时传入搜索配置并在关闭时重置查询。搜索模式可能有独立最小宽度，验证空查询和菜单边缘对齐。纯选择模式要用长列表验证没有输入框，测试键盘选中、再次打开、按 Esc 和重复选中。
+- 统一外观时在浅色和深色下比较触发器的实际边框、阴影、圆角和箭头位置。旋转中的箭头会改变 getBoundingClientRect() 返回的宽度。等待触发器及子元素的过渡动画结束，再比较展开和收起时的尺寸与右边距。
 - 取消手填前检查离线目录。按供应商补齐已保存的模型选项，切换供应商后校验模型归属。摘要、预览、策略编辑分别构造候选，避免将仅用于摘要的模型加入策略范围。覆盖空目录、同名模型和离线已保存值，参考[自动压缩的选择框用例](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/8)。
 - 允许手输 ID 时保留输入焦点和输入法组合事件。可把 MenuSurface 挂到文档层，滚动区域放在其内部，避免背景随列表滚走。点击外部时同时判断输入区和弹层，滚动、缩放、过滤后重新计算位置。
 - 用真实安装归档覆盖长名称、空结果、快捷键、主题切换和打开菜单后缩小视口。区分平台样式模拟、不同系统的 Web 测试与原生 Desktop 验证。参考[自动压缩的跨平台用例](https://github.com/Polaris-Leo/dsh-compaction-studio/pull/7)。
