@@ -1,39 +1,24 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { apply, inject, name } from '../plugins/dsh-plugin-adaptation/dsh.mjs'
 
-const root = new URL('../', import.meta.url)
-const readJson = (path, base = root) => JSON.parse(readFileSync(new URL(path, base), 'utf8'))
-const market = readJson('.agents/plugins/marketplace.json')
-const [entry] = market.plugins
-const plugin = new URL(`${entry.source.path}/`, root)
+const root = new URL('../skills/dsh-plugin-adaptation/', import.meta.url)
+const read = name => readFileSync(new URL(name, root), 'utf8')
 
-test('marketplace, portable plugin and DSH bundle identify the same release', () => {
-  const portable = readJson('plugin.json', plugin)
-  const bundle = readJson('package.json', plugin)
-  assert.equal(portable.name, name)
-  assert.equal(entry.name, name)
-  assert.equal(bundle.name.split('/').at(-1), name)
-  assert.equal(portable.version, bundle.version)
-  assert.ok(existsSync(new URL(bundle.dsh.bundle.patch, plugin)))
+test('the standalone skill identifies itself and keeps all referenced guides local', () => {
+  const content = read('SKILL.md')
+  assert.match(content, /^---\r?\nname: dsh-plugin-adaptation\r?\ndescription: [^\n]*DeepSeek Harness/)
+  const links = [...content.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1])
+  for (const guide of ['adaptation-guide.md', 'workflow.md', 'rc3-lazy-tools.md']) {
+    assert.ok(links.includes('references/' + guide))
+  }
+  for (const path of links.filter(link => !link.startsWith('https://'))) {
+    assert.ok(new URL(path, root).href.startsWith(root.href))
+    assert.ok(read(path).trim().length > 0)
+  }
 })
 
-test('the DSH Host receives the skill body and a base for all local references', () => {
-  let registration
-  assert.deepEqual(inject, ['skills'])
-  apply({ skills: { register(skill) { registration = skill } } })
-  assert.equal(registration.name, name)
-  assert.equal(registration.source, 'bundled')
-  assert.equal(registration.resourceBase.kind, 'directory')
-  assert.match(registration.description, /DeepSeek Harness/)
-  const content = readFileSync(registration.path, 'utf8')
-  assert.ok(content.endsWith(`${registration.content}\n`))
-  assert.ok(!registration.content.startsWith('---'))
-  const references = [...registration.content.matchAll(/\((references\/[^)]+)\)/g)]
-  assert.equal(references.length, 3)
-  for (const [, reference] of references) {
-    assert.ok(existsSync(join(registration.resourceBase.path, reference)), reference)
-  }
+test('the CI harness is private and the skill requires local verification before publishing plugins', () => {
+  assert.equal(JSON.parse(readFileSync(new URL('./ci-fixture/package.json', import.meta.url))).private, true)
+  assert.match(read('SKILL.md'), /本地 DSH 验证通过.*PR 已合入.*npm/)
 })
