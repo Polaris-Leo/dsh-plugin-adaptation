@@ -13,18 +13,18 @@
 ## 在 Codex 使用
 
 ```bash
-codex plugin marketplace add Polaris-Leo/dsh-plugin-adaptation --ref v0.1.0
+codex plugin marketplace add Polaris-Leo/dsh-plugin-adaptation --ref v0.1.1
 ```
 
 在 ChatGPT Desktop 的 Plugins Directory 里，从 **DSH Adaptation Toolkit** 安装 **DSH Plugin Adaptation**。支持插件安装的 Codex CLI 也可运行 `codex plugin add dsh-plugin-adaptation@dsh-adaptation-toolkit`。打开插件项目后，可显式使用 `$dsh-plugin-adaptation`。例如：
 
 > 用 $dsh-plugin-adaptation 把这个插件适配到 DSH 0.3.0-rc.3。验证 Web 安装和原生工具调用。
 
-可下载 [Codex 插件 ZIP](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases/download/v0.1.0/dsh-plugin-adaptation-0.1.0.zip) 作为本地插件来源。把解压后包含 `plugin.json` 的目录添加到本地 marketplace，再从插件目录启用。[OpenAI 插件打包和安装说明](https://developers.openai.com/plugins/build/plugins)
+可下载 [Codex 插件 ZIP](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases/download/v0.1.1/dsh-plugin-adaptation-0.1.1.zip) 作为本地插件来源。把解压后包含 `plugin.json` 的目录添加到本地 marketplace，再从插件目录启用。[OpenAI 插件打包和安装说明](https://developers.openai.com/plugins/build/plugins)
 
 ## 在 DSH 使用
 
-从 [GitHub Releases](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases) 获取对应版本的归档，也可用下方打包脚本从当前 checkout 生成归档。
+从 [v0.1.1 下载 DSH 安装包](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases/download/v0.1.1/nakiripolaris-dsh-plugin-adaptation-0.1.1.tgz)，也可用下方打包脚本从当前 checkout 生成归档。
 
 | Bundle 版本 | DSH 宿主兼容范围 |
 | --- | --- |
