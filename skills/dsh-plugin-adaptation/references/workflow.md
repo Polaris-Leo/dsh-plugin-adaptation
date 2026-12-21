@@ -10,6 +10,7 @@
 | 本地检查 | 执行 lint、typecheck、相关集成测试和构建 | 命令、测试数、构建物 |
 | 宿主验收 | 隔离 profile 安装发布形式，确认启用及功能；按需要验证用户的 Desktop | 安装形态、宿主版本、功能断言 |
 | 检视与交付 | 按权限更新 PR，逐条处理检视并核对远端提交 | 提交 SHA、PR、验证说明和已知限制 |
+| npm 发布 | 确认已授权、本地 DSH 验收通过、PR 已合入，按合并提交重建并比对，内容变化时重新验收 | 合并 SHA、版本、归档校验值、注册表标签和下载结果 |
 
 PR 说明写明目标版本与范围、变更影响的模式、能重跑的命令，以及哪些结果来自实际宿主、mock 或单测。涉及失败时记录一个反例和恢复后的首次正常请求。
 
@@ -26,9 +27,9 @@ permissions:
   contents: read
 jobs:
   compatibility:
-    uses: Polaris-Leo/dsh-plugin-adaptation/.github/workflows/dsh-compatibility.yml@v0.1.0
+    uses: Polaris-Leo/dsh-plugin-adaptation/.github/workflows/dsh-compatibility.yml@v0.1.1
     with:
-      dsh-version: 0.3.0-rc.3
+      dsh-version: 0.3.0-rc.4
       node-version: 24.22.3
 ```
 
