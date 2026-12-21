@@ -1,33 +1,41 @@
-# DSH 插件适配 Skill
+# dsh-plugin-dev
 
-用这个 [Agent Skill](skills/dsh-plugin-adaptation/SKILL.md) 检查 DeepSeek Harness 插件与目标版本的兼容性，定位接口变化，并在本机 DSH 中验证实际安装包。
+用一个 [Agent Skill](skills/dsh-plugin-dev/SKILL.md) 开发和适配 DeepSeek Harness 插件，验证实际安装包，并把经过验证的经验留给下一次优化。
 
-## 安装
+## 安装与迁移
 
-1. [下载仓库 ZIP](https://github.com/Polaris-Leo/dsh-plugin-adaptation/archive/refs/heads/main.zip) 并解压，或克隆本仓库。找到 [skills/dsh-plugin-adaptation](skills/dsh-plugin-adaptation)，确认里面有 `SKILL.md` 和 `references/` 下的三份参考资料。
-2. 选择下表中的一个位置，通常用项目的 `.agents/skills/`。确认目标路径没有经过符号链接。若已有同名目录，先将旧目录移到技能目录之外备份，避免合并覆盖。
-3. 将完整的 `dsh-plugin-adaptation` 目录移入所选位置，再打开项目。无需安装 npm 包、编译或注册插件。
+[下载 ZIP](https://github.com/Polaris-Leo/dsh-plugin-dev/archive/refs/heads/main.zip) 解压，或克隆仓库。选择下表中的一个位置，放入完整的 [skills/dsh-plugin-dev](skills/dsh-plugin-dev) 目录，保留 `references/`、`scripts/` 和 `agents/`。重新打开项目。无需注册运行时插件或安装 npm 包。
 
-| 使用范围 | 安装后的入口 |
+| 使用范围 | 安装后的文件 |
 | --- | --- |
-| 当前项目，DSH 和 Codex 共用 | `.agents/skills/dsh-plugin-adaptation/SKILL.md` |
-| 仅当前 DSH 项目 | `.dsh/skills/dsh-plugin-adaptation/SKILL.md` |
-| 当前用户的所有 DSH 项目 | `$DSH_HOME/skills/dsh-plugin-adaptation/SKILL.md`，默认位于 `~/.dsh/skills/` |
+| 当前项目，DSH 和 Codex 共用 | `.agents/skills/dsh-plugin-dev/SKILL.md` |
+| 当前 DSH 项目 | `.dsh/skills/dsh-plugin-dev/SKILL.md` |
+| 当前用户的 DSH 项目 | `$DSH_HOME/skills/dsh-plugin-dev/SKILL.md`，默认位于 `~/.dsh/skills/` |
+| 当前用户的 Codex 项目 | `~/.codex/skills/dsh-plugin-dev/SKILL.md` |
+
+从 `dsh-plugin-adaptation` 迁移时，先备份有自定义修改的旧目录，确认新入口可用后停用旧插件或移出旧 Skill。已有 Git 克隆可用 `git remote set-url origin https://github.com/Polaris-Leo/dsh-plugin-dev.git` 更新地址。调用可复用工作流的项目请同步更新仓库名，参见[接入示例](skills/dsh-plugin-dev/references/workflow.md)。
 
 ## 使用
 
-在 DSH 标准模式中输入 `/dsh-plugin-adaptation`，或在 Codex 中提及 `$dsh-plugin-adaptation`。可以这样提出请求。
+在 DSH 标准模式中输入 `/dsh-plugin-dev`，或在 Codex 中提及 `$dsh-plugin-dev`。例如可以这样提出请求。
 
-> 检查这个插件是否兼容本机 DSH。用隔离的 Web profile 验证安装、工具搜索和下一次调用，列出必须修改的地方。
+> 检查插件是否适配本机 DSH。用独立 Web profile 验证安装、工具搜索和下一步调用，仅报告兼容性问题。
 
-检查兼容性不会自动发布。若已授权发布插件，须先通过本地 DSH 验证并合入 PR，再核对合并后的构建产物。这个 Skill 本身直接由 GitHub 提供。
+> 优化插件设置页，切换预览模型时保留草稿和保存范围。用本地 DSH 验证，并把新增的回归经验写回 Skill。
 
-## 参考资料
+- [开发指南](skills/dsh-plugin-dev/references/development.md)涵盖 Cordis 服务、工具、配置、会话和 Web/Desktop 页面。
+- [适配指南](skills/dsh-plugin-dev/references/compatibility.md)涵盖上游版本、npm 归档、预发布范围和接口变更。
+- [自动压缩与 Lazy Tools](skills/dsh-plugin-dev/references/cases.md)以及 [rc.3 迁移案例](skills/dsh-plugin-dev/references/rc3-lazy-tools.md)给出可复现的测试条件。
+- [验收与发布](skills/dsh-plugin-dev/references/release.md)说明如何使用隔离验证脚本。发布插件需有明确授权、本地 DSH 功能验证通过、对应 PR 已合入默认分支，再核对重建归档。
 
-- [适配手册](skills/dsh-plugin-adaptation/references/adaptation-guide.md) 介绍宿主、工具、界面与数据的兼容边界。
-- [验证流程](skills/dsh-plugin-adaptation/references/workflow.md) 说明如何接入可选的 [GitHub Actions 工作流](.github/workflows/dsh-compatibility.yml)。
-- [Lazy Tools 迁移案例](skills/dsh-plugin-adaptation/references/rc3-lazy-tools.md) 记录原生工具、PTC、Chat、MCP 与刷新失败的测试方法。
+## 持续更新经验
 
-此前使用插件安装的用户可以继续使用 [v0.1.1](https://github.com/Polaris-Leo/dsh-plugin-adaptation/releases/tag/v0.1.1)。切换到独立 Skill 时，请避免在同一环境中同时启用两个同名版本。
+使用这个 Skill 的 Agent 在开始时查[经验表](skills/dsh-plugin-dev/references/lessons.md)，每次优化完成后按[回写流程](skills/dsh-plugin-dev/references/continuous-improvement.md)复盘。新结论要有适用版本、可复现条件、做法和验证依据。遇到重复结论就复用或修订原条目。
+
+建议让各项目共用同一份可写的本地仓库源码。若使用独立副本，回写只会影响该副本。可在插件项目的 `AGENTS.md` 加入以下约定。
+
+> 处理 DSH 插件开发、优化、修复或适配时使用 $dsh-plugin-dev。交付前复盘并回写已验证的新经验，说明新增、修订或跳过原因。只读检查不写入。
+
+记录脚本只更新本地 Markdown 文件，不监听其他项目，也不联网。审阅差异后按授权单独提交 Skill PR。从仓库根目录用 Node.js 24 执行 `node --test`，CI 还会用多版 DSH 实测 Skill 的发现、调用和资源读取。
 
 [MIT 许可](LICENSE)

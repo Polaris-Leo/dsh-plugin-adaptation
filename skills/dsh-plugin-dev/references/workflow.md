@@ -27,14 +27,14 @@ permissions:
   contents: read
 jobs:
   compatibility:
-    uses: Polaris-Leo/dsh-plugin-adaptation/.github/workflows/dsh-compatibility.yml@v0.1.1
+    uses: Polaris-Leo/dsh-plugin-dev/.github/workflows/dsh-compatibility.yml@fe05445c2ec0b8241ab753f07ee701a024faf6cb
     with:
       dsh-version: 0.3.0-rc.4
       node-version: 24.22.3
 ```
 
-若 `package.json` 和 `pnpm-lock.yaml` 在子目录，设置 `project-dir`。验证多个版本时在调用方使用 matrix。长期使用可把工作流 ref 固定为已审阅的提交 SHA。
+若 `package.json` 和 `pnpm-lock.yaml` 在子目录，设置 `project-dir`。验证多个版本时在调用方使用 matrix。示例已固定到历史提交。更新时先审阅工作流，再替换为所需提交的完整 SHA。
 
 调用方的脚本可以用 `"$DSH_BIN" plugin --profile web add "$archive"` 安装归档，以 `"$DSH_BIN" --profile web --dump-config` 核对插件行，最后启动测试宿主或运行项目的集成测试。脚本应在安装、启用或功能断言失败时退出非零。工作流运行的是 npm 版 Web/CLI 路径，需要 Desktop 的行为仍需单独验证。
 
-[可复用工作流源码](https://github.com/Polaris-Leo/dsh-plugin-adaptation/blob/main/.github/workflows/dsh-compatibility.yml)
+[可复用工作流源码](https://github.com/Polaris-Leo/dsh-plugin-dev/blob/main/.github/workflows/dsh-compatibility.yml)

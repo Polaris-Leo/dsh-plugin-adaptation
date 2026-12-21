@@ -19,7 +19,7 @@ export DSH_TELEMETRY_DISABLED=1
 test "$("$DSH_BIN" --version)" = "$DSH_VERSION"
 export SKILL_TEST_PROJECT="$stage/project"
 mkdir -p "$SKILL_TEST_PROJECT/.agents/skills" "$SKILL_TEST_PROJECT/.git"
-cp -R "$root/skills/dsh-plugin-adaptation" "$SKILL_TEST_PROJECT/.agents/skills/"
+cp -R "$root/skills/dsh-plugin-dev" "$SKILL_TEST_PROJECT/.agents/skills/"
 
 log="$stage/web.log"
 "$DSH_BIN" --profile web --patch "$root/tests/ci-fixture/skill-probe.patch.yml" \

@@ -1,0 +1,56 @@
+# 验收与发布流程
+
+## 构建要交付的文件
+
+开发时可用 `link:/absolute/path` 快速迭代。遇到 linked peer 提示要核对实际解析、Cordis 服务和类型身份。发布前依照 [DSH 发布指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)检查实际归档。
+
+使用插件自己的锁文件与 CI 脚本。自动压缩项目曾用 `npm ci --legacy-peer-deps` 配合宿主提供的 peer，Lazy Tools 曾用 `pnpm install --frozen-lockfile` 和 `pnpm run check`。先查当前项目约定，不能靠忽略 peer 错误证明兼容。记录提交、工作树与运行时版本，清点实际打包文件。
+
+```bash
+out="$(mktemp -d)"
+npm pack --pack-destination "$out"
+```
+
+用返回的精确文件名设置归档路径。测试目录里存在多个版本时，不要用通配符决定发布对象。
+
+## 运行本机 DSH
+
+在可信项目上使用 Bash、Node 和 tar。将 `SKILL_DIR` 设为本技能目录，`ARCHIVE` 为归档路径，`DSH_BIN` 指向目标可执行文件。脚本在临时目录设置独立 DSH_HOME，使用本地回环地址和随机端口。依赖安装可能需要网络和宿主指定的 pnpm。隔离 profile 不提供代码沙箱，只运行可信插件和探针。
+
+```bash
+DSH_BIN="/absolute/path/to/dsh" DSH_EXPECT_VERSION="0.3.0-rc.4" \
+  bash "$SKILL_DIR/scripts/verify-web.sh" "$ARCHIVE"
+```
+
+支持追加其他明确的 tgz 路径做共存验证。脚本检查 `dsh.bundle.patch`、配置中的组合包层和 Web 启动信号。配置标记基于本次实测版本。若目标版本的输出格式改变，核实启动器再更新匹配规则。没有传入功能探针时，结果只证明安装、合成配置和启动。
+
+项目有本地 probe 时，同时设置 `DSH_PROBE_PATCH` 和 `DSH_PROBE_SUCCESS`。前者为测试 overlay 文件，后者为探针完成全部断言后独立打印的成功行。探针应使用真实宿主服务、独立会话和本地模拟模型。脚本验证后自动停服。UI 测试若需持续访问，可在项目测试脚本中复用以下步骤，确保结束时清理进程和临时目录。
+
+```bash
+export DSH_HOME="$(mktemp -d)" DSH_TELEMETRY_DISABLED=1
+"$DSH_BIN" plugin --profile web add "$ARCHIVE" --ignore-scripts
+"$DSH_BIN" --profile web --dump-config
+"$DSH_BIN" --profile web --host 127.0.0.1 --port 0 --no-open
+```
+
+- 不要外发带登录参数的 URL、完整配置、密钥或包含会话的日志。使用本机 Desktop 内置 CLI 启动 Web 仍属于 Web 验收。需要实际变更日常 Desktop 时，先核对授权、安装来源、正在运行的进程和用户配置。完全退出应用后再用[自带 CLI](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/apps/desktop/README.zh.md#bundled-command-runtime)执行 `dsh plugin --profile desktop add <package-spec>`，重开应用检查状态。
+- 分别记录每版 CLI、安装与激活、原生行为、页面操作。保留失败反例，修复后重新验证最终归档。仅打印工具名、首页可达、CI 通过，都不足以证明实际功能。
+
+## 获得发布授权后的顺序
+
+1. 确认工作范围、用户授权和本地 DSH 功能验收。提交实际测试过的变更，按仓库规则开 PR，复核目标分支、最后提交、检查与审查。合并需要相应授权。跳过的检查记为跳过。
+2. 等待 PR 合入默认分支。取真实合并提交，核对它包含的改动。用同一个 SHA 进行 diff、导出与重建，避免误用上一次合并提交。不要假设主分支叫 main，也不要用移动中的分支名替代已核对的 SHA。
+3. 在新目录按锁文件复建、测试、打包。用 `cmp "$TESTED" "$REBUILT"` 比对。不同则暂停发布，定位源码、构建环境或打包差异，对最终文件重新验收。用户追加修改后重新打包、测试和合入，不能沿用旧的成功记录。
+4. 从归档内的 `package/package.json` 核对包名、版本、访问级别、注册表和标签。只发布已验证的精确归档。未获发布授权时止于本地交付。发布公共 npm 包会产生外部变更，既有版本不可覆盖。需要本人验证时请用户在官方页面操作，不索取验证码。
+5. 发布返回受理后若暂未可见，间隔十几秒只读查询几分钟，查版本端点和标签。超时如实报告已受理但尚未核实，先查状态，避免盲目重发或修改标签。若用户在验证期间追加变更，停止旧流程并重新查注册表。
+6. 回下载目标标签核对版本、peer、兼容范围和实际字节。公共 npm 的只读核对示例如下。预发布按用户授权的标签检查，不移动 latest。
+
+```bash
+registry=https://registry.npmjs.org/
+npm view "$PKG@$TAG" version dist-tags engines peerDependencies dist.integrity --json --prefer-online --registry="$registry"
+download="$(mktemp -d)"
+file="$(npm pack "$PKG@$TAG" --silent --ignore-scripts --prefer-online --registry="$registry" --pack-destination "$download")"
+cmp "$REBUILT" "$download/$file"
+```
+
+最终列出目标版本、已测与未测环境、PR 和合并 SHA、归档校验值、注册表确认状态。仅在核实标签和下载内容后报告发布已验证。

@@ -1,0 +1,8 @@
+# 已验证经验
+
+按版本和症状查找，先复现再套用。证据中的提交属于 [Compaction Studio](https://github.com/Polaris-Leo/dsh-compaction-studio) 或 [Lazy Tools](https://github.com/Polaris-Leo/dsh-lazy-tools)。新增与修订见[回写流程](continuous-improvement.md)。
+
+| 稳定键 | 适用版本与场景 | 复现条件 | 处理与回归断言 | 验证依据 |
+| --- | --- | --- | --- | --- |
+| chart-edit-scope | Compaction Studio 0.5.4，全局与供应商策略 | 草稿未保存时切换图表模型 | 只更新容量与阈值，保存后核对原编辑范围和草稿，覆盖同名模型 | PR #6，769cc01，切换预览与保存范围回归 |
+| tool-step-recovery | Lazy Tools，DSH 0.3.0-rc.3 | 替换限制失败后下一次请求仍取到旧快照 | 保留最后生效限制，在再次捕获前重试，核对首次恢复请求及真实派发 | PR #1，026e81d，故障注入和 ToolStep 回归 |
