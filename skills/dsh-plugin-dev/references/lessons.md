@@ -1,6 +1,6 @@
 # 已验证经验
 
-按版本和症状查找，先复现再套用。证据中的提交属于 [Compaction Studio](https://github.com/Polaris-Leo/dsh-compaction-studio) 或 [Lazy Tools](https://github.com/Polaris-Leo/dsh-lazy-tools)。新增与修订见[回写流程](continuous-improvement.md)。
+按版本和症状查找，先复现再套用。按各行标明的项目核对证据，包括 [Compaction Studio](https://github.com/Polaris-Leo/dsh-compaction-studio)、[Lazy Tools](https://github.com/Polaris-Leo/dsh-lazy-tools)、[Git 技能管理器](https://github.com/Polaris-Leo/dsh-git-skills) 和本仓库。新增与修订见[回写流程](continuous-improvement.md)。
 
 | 稳定键 | 适用版本与场景 | 复现条件 | 处理与回归断言 | 验证依据 |
 | --- | --- | --- | --- | --- |
@@ -31,3 +31,5 @@
 | skill-slash-cache | DSH 0.3.0-rc.4 Web，已有会话的技能指令 | 预热斜杠菜单后，单独调用 control.invalidate() 能刷新宿主目录，但原会话重新打开菜单仍缺少新技能。 | 插件贡献变化提交成功后先刷新宿主，再发出 plugin-manager/changed 使原生技能源清除会话缓存。客户端在事件监听结束后对已有作用域调用 refreshOpenMenu()，覆盖菜单已展开的情况。 | 隔离 Web 双窗口实测。一侧保持原生菜单展开，另一侧依次安装、停用、启用、移除，条目依次出现、消失、出现、消失，无需重开会话。 |
 | connection-rpc-failure | DSH 0.3.0-rc.4 Web，插件自定义 RPC | 扫描不存在的子目录，服务端返回 ok 为 false 且 error 是字符串，客户端解码失败，被误报为连接中断。 | 失败时 error 对象必须包含字符串 code、字符串 message 和对象 details。客户端显示经过脱敏的业务提示，另行处理传输失败。 | 同一隔离 Web 用例在修复前显示连接中断，修复后显示子目录错误，改正输入后成功扫描并安装。 |
 | dsh-host-range | Git 技能管理器 0.1.1 至 0.1.2，DSH 0.3.0-rc.1 至 rc.4 | 本机 rc.4 安装成功，最低要求也写成 rc.4。rc.1 下载依赖后因 engines.dsh 拒绝安装并回滚。 | 按插件实际所需接口向前验证，逐版安装同一归档并操作，不使用版本豁免。将有证据的最早兼容版作为下限，测试预发布边界并同步锁文件。 | 0.1.2 将下限放宽至 rc.1，四版 Web 双窗口实测安装、启停、移除和已展开的斜杠菜单刷新。macOS Desktop rc.4 另测跨进程刷新。 |
+| skill-shared-profile | Git 技能管理器 0.1.2，DSH Desktop rc.4 | 其他进程写入同一配置时，原宿主可能继续使用缓存，异步读取还可能因无关更新丢失有效技能。 | 监听状态文件并在查询时复核版本，按快照 ID 和启用状态确认读取结果。保持原会话菜单展开，另一进程执行写入。 | Git 技能管理器 PR #2，原生窗口停用、启用、移除、安装、移除五次均按预期变化，会话和输入框保持不变。 |
+| installed-bundle-version | DSH Web 0.3.0-rc.4，npm 发布后安装 | 公共标签和回下载归档已更新，宿主按标签安装成功却仍为旧版。 | 核实最终安装目录的包名、版本和配置层，另测精确版本升级。验证脚本用缺包和残留旧版作为反例，不能只依赖配置层名称与成功标记。 | Git 技能管理器 0.1.2 公开归档逐字节一致，按 latest 首次得到 0.1.1，在同一隔离配置指定 0.1.2 升级成功。 |

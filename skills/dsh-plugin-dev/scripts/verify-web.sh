@@ -47,24 +47,28 @@ export DSH_HOME="$stage/home" DSH_TELEMETRY_DISABLED=1
 mkdir "$DSH_HOME" "$stage/project"
 archives=()
 names=()
+versions=()
 for file in "$@"; do
   [[ -f "$file" ]] || fail "No file: $file"
   file="$(absolute_path "$file")"
   archives+=("$file")
-  name="$(tar -xOf "$file" package/package.json | node -e '
+  identity="$(tar -xOf "$file" package/package.json | node -e '
     const fs = require("node:fs")
     const pkg = JSON.parse(fs.readFileSync(0, "utf8"))
     const patch = pkg.dsh?.bundle?.patch
     const paths = Array.isArray(patch) ? patch : [patch]
     const meta = [pkg.name, pkg.version, pkg.engines?.dsh ?? "(check peers)"]
     if (meta.some(x => typeof x !== "string" || !x || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(x)) ||
+        !/^(?:@[\w-][\w.-]*\/)?[\w-][\w.-]*$/.test(pkg.name) ||
         !paths.length || !paths.every(x => typeof x === "string" && x.length)) {
       throw Error("Expected a named, versioned DSH bundle with a patch")
     }
     console.error("Archive", pkg.name, pkg.version, "DSH", pkg.engines?.dsh ?? "(check peers)")
-    console.log(pkg.name)
+    console.log(pkg.name + "\t" + pkg.version)
   ')" || fail 'Invalid archive or manifest'
+  IFS=$'\t' read -r name version <<< "$identity"
   names+=("$name")
+  versions+=("$version")
 done
 
 cd "$stage/project"
@@ -82,7 +86,16 @@ fi
   fail 'Install failed. Inspect package compatibility, pnpm and registry access.'
 "$bin" --profile web --dump-config > "$stage/config" 2> "$stage/config.log" ||
   fail 'Could not compose profile'
-for name in "${names[@]}"; do
+for i in "${!names[@]}"; do
+  name="${names[$i]}"
+  node -e '
+    const [name, version] = process.argv.slice(1)
+    const manifest = require("node:path").join(process.env.DSH_HOME, "profiles", "web", "node_modules", name, "package.json")
+    try {
+      const pkg = JSON.parse(require("node:fs").readFileSync(manifest, "utf8"))
+      if (pkg.name !== name || pkg.version !== version) process.exit(1)
+    } catch { process.exit(1) }
+  ' -- "$name" "${versions[$i]}" || fail "Installed manifest mismatch: expected $name@${versions[$i]} in Web profile"
   grep -Fxq -- "# == $name" "$stage/config" || fail "Missing bundle layer: $name"
   printf 'Configured %s\n' "$name"
 done

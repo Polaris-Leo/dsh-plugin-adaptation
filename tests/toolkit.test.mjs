@@ -97,7 +97,7 @@ test('an empty lesson table can receive its first entry and preserves CRLF', t =
   assert.equal(run('--check').status, 0)
 })
 
-test('host output cannot satisfy a feature probe without its dedicated result', t => {
+test('Web verification requires the installed package identity and a dedicated probe result', t => {
   const dir = mkdtempSync(join(tmpdir(), 'probe test '))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'package'))
@@ -109,12 +109,22 @@ test('host output cannot satisfy a feature probe without its dedicated result', 
   writeFileSync(bin, `#!/bin/bash
 case "$*" in
   --version) echo fixture ;;
-  plugin*) exit 0 ;;
+  plugin*)
+    pkg="$DSH_HOME/profiles/web/node_modules/test-bundle"
+    mkdir -p "$pkg"
+    if [[ "$REPORT" != missing ]]; then
+      name=test-bundle
+      version=1.0.0
+      if [[ "$REPORT" == wrong-name ]]; then name=other-bundle; fi
+      if [[ "$REPORT" == stale ]]; then version=0.9.0; fi
+      printf '{"name":"%s","version":"%s"}\\n' "$name" "$version" > "$pkg/package.json"
+    fi
+    exit 0 ;;
   *--dump-config*) echo '# == test-bundle' ;;
   *)
     echo 'dsh web: http://localhost'
     echo DONE
-    if [[ "$REPORT" == yes ]]; then echo DONE > "$DSH_PROBE_RESULT"; fi
+    if [[ "$REPORT" != no ]]; then echo DONE > "$DSH_PROBE_RESULT"; fi
     sleep 1
     ;;
 esac
@@ -124,6 +134,12 @@ esac
     env: { PATH: process.env.PATH, TMPDIR: dir, DSH_BIN: bin, DSH_PROBE_PATCH: bin,
       DSH_PROBE_SUCCESS: 'DONE', REPORT: report }
   })
+  for (const report of ['missing', 'stale', 'wrong-name']) {
+    const mismatch = run(report)
+    assert.equal(mismatch.status, 1, report)
+    assert.match(mismatch.stderr, /Installed manifest mismatch/)
+    assert.doesNotMatch(mismatch.stdout, /PASS:/)
+  }
   const logsOnly = run('no')
   assert.equal(logsOnly.status, 1)
   assert.match(logsOnly.stderr, /Web host exited/)
