@@ -22,7 +22,7 @@ DSH_BIN="/absolute/path/to/dsh" DSH_EXPECT_VERSION="0.3.0-rc.4" \
   bash "$SKILL_DIR/scripts/verify-web.sh" "$ARCHIVE"
 ```
 
-支持追加其他明确的 tgz 路径做共存验证。脚本检查 `dsh.bundle.patch`、配置中的组合包层和 Web 启动信号。配置标记基于本次实测版本。若目标版本的输出格式改变，核实启动器再更新匹配规则。没有传入功能探针时，结果只证明安装、合成配置和启动。
+支持追加其他明确的 tgz 路径做共存验证。脚本检查归档中 `dsh.bundle.patch` 的声明，核对 `profiles/web/node_modules/<包名>/package.json` 的包名和版本、组合包配置层及 Web 启动信号。相同版本仍可能有不同内容，发布时另做字节比对。宿主安装布局变化时先核对实际路径。配置标记基于本次实测版本。若目标版本的输出格式改变，核实启动器再更新匹配规则。没有传入功能探针时，结果只证明安装、合成配置和启动。
 
 默认加 `--ignore-scripts`，结果仅适用于禁用生命周期脚本的安装方式。插件或依赖需要安装脚本时，先确认可信和执行授权，再设 `DSH_INSTALL_SCRIPTS=1`，按宿主的常规安装策略重验。排错时显式设置 `DSH_KEEP_FAILED=1` 可在失败时保留私有临时目录。仅在本机查看 install.log、config.log 和 web.log，排查结束清理目录。默认自动清理。
 
@@ -50,16 +50,23 @@ export DSH_HOME="$(mktemp -d)" DSH_TELEMETRY_DISABLED=1
 1. 确认工作范围、用户授权和本地 DSH 功能验收。提交实际测试过的变更，按仓库规则开 PR，复核目标分支、最后提交、检查与审查。合并需要相应授权。跳过的检查记为跳过。
 2. 等待 PR 合入默认分支。取真实合并提交，核对它包含的改动。用同一个 SHA 进行 diff、导出与重建，避免误用上一次合并提交。不要假设主分支叫 main，也不要用移动中的分支名替代已核对的 SHA。
 3. 在新目录按锁文件复建、测试、打包。用 `cmp "$TESTED" "$REBUILT"` 比对。不同则暂停发布，定位源码、构建环境或打包差异，对最终文件重新验收。用户追加修改后重新打包、测试和合入，不能沿用旧的成功记录。
-4. 从归档内的 `package/package.json` 核对包名、版本、访问级别、注册表和标签。只发布已验证的精确归档。未获发布授权时止于本地交付。发布公共 npm 包会产生外部变更，既有版本不可覆盖。需要本人验证时请用户在官方页面操作，不索取验证码。
-5. 发布返回受理后若暂未可见，间隔十几秒只读查询几分钟，查版本端点和标签。超时如实报告已受理但尚未核实，先查状态，避免盲目重发或修改标签。若用户在验证期间追加变更，停止旧流程并重新查注册表。
+4. 从归档内的 `package/package.json` 核对包名、版本、兼容范围和 `publishConfig`，再核对发布命令实际使用的注册表、访问级别和标签。标记为 latest 可能来自命令行，归档中可以没有这个字段。只发布已验证的精确归档。未获发布授权时止于本地交付。发布公共 npm 包会产生外部变更，既有版本不可覆盖。需要本人验证时请用户在官方页面操作，不索取验证码。
+5. 发布返回受理后若暂未可见，间隔十几秒只读查询几分钟，查版本端点和标签。超时如实报告已受理但尚未核实，先查状态，避免盲目重发或修改标签。若追加要求改变待发插件内容，停止旧流程并重新查注册表。单独改开发指南不影响已验证的插件归档。
 6. 回下载目标标签核对版本、peer、兼容范围和实际字节。公共 npm 的只读核对示例如下。预发布按用户授权的标签检查，不移动 latest。
 
 ```bash
 registry=https://registry.npmjs.org/
 npm view "$PKG@$TAG" version dist-tags engines peerDependencies dist.integrity --json --prefer-online --registry="$registry"
 download="$(mktemp -d)"
-file="$(npm pack "$PKG@$TAG" --silent --ignore-scripts --prefer-online --registry="$registry" --pack-destination "$download")"
+cache="$download/cache"
+file="$(npm pack "$PKG@$TAG" --silent --ignore-scripts --prefer-online --cache="$cache" --registry="$registry" --pack-destination "$download")"
 cmp "$REBUILT" "$download/$file"
 ```
+
+### 检查用户实际获得的版本
+
+标签、归档和宿主安装分别核对。注册表元数据已更新时，归档地址仍可能暂时返回 404。按标签回下载比对后，在全新隔离配置按用户安装方式测试，核对实际安装的 package.json、锁文件及配置层。若与目标不符，检查注册表、缓存和 pnpm 的 `minimumReleaseAge` 策略。仅凭版本差异无法认定原因。
+
+Git 技能管理器 0.1.2 发布后，公共 npm 的 latest 与回下载内容已是 0.1.2，DSH rc.4 Web 通过 `包名@latest` 首次安装却得到 0.1.1。对已验收的目标包，在同一隔离配置中改用 `包名@0.1.2` 后升级成功。保留用户已有的全局安全策略。只在安装方式和结果都核实后，才报告按标签安装或按精确版本安装通过。
 
 最终列出目标版本、已测与未测环境、PR 和合并 SHA、归档校验值、注册表确认状态。仅在核实标签和下载内容后报告发布已验证。
