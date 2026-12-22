@@ -24,3 +24,4 @@
 | stream-finish-reason | DSH 0.3.0-rc.4 Web，无会话批量分类 | 适配器抛错或输出长度达到上限时整批 0/8，若只捕获异常，两者都可能被报为格式错误。 | 检查 finish.reason.kind，仅 stop 时解析结果。分别注入适配器抛错和 max-tokens，后者即使有完整 JSON 也不写缓存。核对设置页的失败类别、重试范围与前台隔离。 | Lazy Tools PR #13，隔离 Web 和 Chrome 使用本地适配器验证，两个失败批次各重试一次后恢复到 8/8 |
 | settings-footer-notices | DSH 0.3.0-rc.1 至 rc.4，Web 设置页 | 清理 CSS 时移除底栏覆盖、误将提示字号限定到底栏，导致保存行变高且预览警告继承正文字号 | 分别检查无草稿保存行和编辑状态，主动触发底栏外的警告，对比两处字号与行高，放弃修改后确认警告消失 | Compaction Studio PR #12，0.5.9 双主题复现及 0.5.10 四版 Web 回归 |
 | fixed-input-budget | Compaction Studio 0.5.11，DSH rc.4 火山方舟适配器 | 归一化后缺少默认输出，短请求仍带模型最大输出，降低单次输出可能放大输入预算 | 按模型原始上限固定输入预算，核对实际请求体。切换摘要目标和目录刷新后复测等于上限及超过一个 token 的派发次数。 | Compaction Studio PR #13，608a3f5，隔离 DSH Web、10 模型模拟网关与五档输出边界 |
+| preflight-compaction | Compaction Studio 0.5.12，DSH 0.3.0-rc.1 至 rc.4 | 常规压力检查尚未计入新消息，追加后才超限。工具与系统提示更新还可能改变最终请求。 | 在 pre-step 等待下游准入后固定旧历史范围，最终仍独立校验。只对本地拦截且历史确有更新的同一步请求重建一次，核对摘要未含新消息、原文派发一次。 | Compaction Studio PR #14，129d46a，五组隔离 Web 环境各验证七种情况和实际派发记录 |
