@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -33,18 +33,69 @@ test('private CI fixture and isolated verification helper', () => {
   assert.match(read('SKILL.md'), /发布授权.*本地 DSH 功能验证.*PR 已合入.*npm/)
 })
 
-function fixture(t) {
+function fixture(t, { mode = 'local', home } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'DSH skill '))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
+  home ??= join(dir, 'home')
   cpSync(root, dir, { recursive: true })
   const table = join(dir, 'references/lessons.md')
   const run = (...args) => spawnSync(process.execPath, [join(dir, 'scripts/record-lesson.mjs'), ...args], {
-    cwd: tmpdir(), encoding: 'utf8'
+    cwd: tmpdir(), encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home }
   })
-  return { table, run, data: () => readFileSync(table, 'utf8') }
+  if (mode) assert.equal(run('--mode', mode).status, 0)
+  return { table, run, home, data: () => readFileSync(table, 'utf8') }
 }
 
 const example = ['test-theme', 'DSH fixture', '切换主题', '保持草稿', 'theme.test.mjs']
+
+test('maintenance defaults off, does not create settings and allows checks and previews', t => {
+  const { data, run, home } = fixture(t, { mode: null })
+  const before = data()
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  assert.equal(run('--check').status, 0)
+  assert.equal(run('--dry-run', ...example).status, 0)
+  assert.equal(run(...example).status, 1)
+  assert.equal(data(), before)
+  assert.throws(() => readdirSync(home), { code: 'ENOENT' })
+})
+
+test('maintenance is scoped to the installation and user and rejects invalid modes', t => {
+  const { run, data, home } = fixture(t)
+  const before = data()
+  assert.equal(run('--mode').stdout.trim(), 'local')
+  assert.equal(run('--mode', 'pr').status, 0)
+  assert.equal(run('--mode').stdout.trim(), 'pr')
+  assert.equal(run('--mode', 'typo').status, 1)
+  assert.equal(run('--mode', 'off', 'pr').status, 1)
+  assert.equal(run('--mode').stdout.trim(), 'pr')
+  const other = fixture(t, { home, mode: null })
+  assert.equal(other.run('--mode').stdout.trim(), 'off')
+  assert.equal(other.run(...example).status, 1)
+  assert.equal(data(), before)
+  assert.equal(run(...example).status, 0)
+  const written = data()
+  assert.equal(run('--mode', 'off').status, 0)
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  assert.equal(run('second-key', 'other', ...example.slice(2)).status, 1)
+  assert.equal(data(), written)
+})
+
+test('broken preferences and a different user fail closed without changing the table', t => {
+  const { run, data, home, table } = fixture(t, { mode: 'pr' })
+  const before = data()
+  const otherHome = join(home, 'second-user')
+  const other = spawnSync(process.execPath, [join(dirname(table), '../scripts/record-lesson.mjs'), '--mode'], {
+    encoding: 'utf8', env: { ...process.env, HOME: otherHome, USERPROFILE: otherHome }
+  })
+  assert.equal(other.status, 0)
+  assert.equal(other.stdout.trim(), 'off')
+  const settings = join(home, '.config/dsh-plugin-dev/maintenance')
+  const [name] = readdirSync(settings)
+  writeFileSync(join(settings, name), 'true')
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  assert.equal(run(...example).status, 1)
+  assert.equal(data(), before)
+})
 
 test('preview is read-only, a new lesson persists once, duplicate keys and repeated lessons fail', t => {
   const { data, run } = fixture(t)

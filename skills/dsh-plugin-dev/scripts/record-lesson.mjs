@@ -1,9 +1,45 @@
 #!/usr/bin/env node
-import { readFileSync, appendFileSync, mkdirSync, rmdirSync, lstatSync } from 'node:fs'
+import { readFileSync, appendFileSync, mkdirSync, rmdirSync, lstatSync, realpathSync, writeFileSync, renameSync, rmSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const path = fileURLToPath(new URL('../references/lessons.md', import.meta.url))
 const lock = path + '.lock'
+// Preferences belong to the user and the resolved installation, never to a clone or a package.
+const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
+const configDir = join(homedir(), '.config', 'dsh-plugin-dev', 'maintenance')
+const setting = join(configDir, createHash('sha256').update(root).digest('hex') + '.txt')
+
+function mode() {
+  try {
+    const value = readFileSync(setting, 'utf8').trim()
+    if (value === 'local' || value === 'pr') return value
+  } catch (error) {
+    if (error.code === 'ENOENT') return 'off'
+  }
+  console.error('Invalid or unreadable maintenance preference. Maintenance disabled.')
+  return 'off'
+}
+
+function configure(args) {
+  if (args.length === 1) return console.log(mode())
+  const value = args[1]
+  if (args.length !== 2 || !['off', 'local', 'pr'].includes(value)) {
+    throw Error('Usage: --mode [off|local|pr]')
+  }
+  if (value === 'off') {
+    rmSync(setting, { force: true })
+  } else {
+    mkdirSync(configDir, { recursive: true, mode: 0o700 })
+    const temp = setting + '.' + randomUUID()
+    writeFileSync(temp, value + '\n', { flag: 'wx', mode: 0o600 })
+    try { renameSync(temp, setting) } finally { rmSync(temp, { force: true }) }
+  }
+  console.log(value)
+}
+
 const keys = new Set()
 const entries = new Set()
 
@@ -55,8 +91,15 @@ function main(args) {
 const args = process.argv.slice(2)
 const writing = !['--check', '--dry-run'].includes(args[0])
 try {
-  if (writing) mkdirSync(lock)
-  try { main(args) } finally { if (writing) rmdirSync(lock) }
+  if (args[0] === '--mode') {
+    configure(args)
+  } else {
+    if (writing) {
+      if (mode() === 'off') throw Error('Skill maintenance is off. Use --dry-run for a read-only preview.')
+      mkdirSync(lock)
+    }
+    try { main(args) } finally { if (writing) rmdirSync(lock) }
+  }
 } catch (error) {
   if (error.code === 'EEXIST') {
     console.error('Writer lock exists. Check for an active writer before recovering an abandoned lock. See continuous-improvement.md.')
