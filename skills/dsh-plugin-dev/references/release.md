@@ -33,7 +33,14 @@ const { writeFileSync } = await import('node:fs')
 writeFileSync(process.env.DSH_PROBE_RESULT, 'CHECK_OK\n', { flag: 'wx' })
 ```
 
-探针应使用真实宿主服务、独立会话和本地模拟模型。脚本验证后自动停服。UI 测试若需持续访问，可在项目测试脚本中复用以下步骤，确保结束时清理进程和临时目录。
+探针应使用真实宿主服务、独立会话和本地模拟模型。脚本验证后自动停服。
+
+手动启动带探针的 Web 时，把 `--patch "$DSH_PROBE_PATCH"` 放在 `--profile web` 后、Web 启动选项前。`verify-web.sh` 已按这个顺序传参。在 0.3.0-rc.1 至 rc.4 上，保持同一临时配置和探针，分别验证两种顺序。每次使用新的结果文件，结束后停服并清理临时配置。
+
+- `--profile web --no-open --patch "$DSH_PROBE_PATCH" --host 127.0.0.1 --port 0` 会报 `unknown option '--patch'`，不会生成探针结果。
+- `--profile web --patch "$DSH_PROBE_PATCH" --no-open --host 127.0.0.1 --port 0` 应当启动 Web。再核对独立结果文件的完整成功行，区分参数解析失败和探针断言失败。
+
+UI 测试若需持续访问，可在项目测试脚本中复用以下步骤，确保结束时清理进程和临时目录。
 
 ```bash
 export DSH_HOME="$(mktemp -d)" DSH_TELEMETRY_DISABLED=1

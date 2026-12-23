@@ -97,7 +97,7 @@ test('an empty lesson table can receive its first entry and preserves CRLF', t =
   assert.equal(run('--check').status, 0)
 })
 
-test('Web verification requires the installed package identity and a dedicated probe result', t => {
+test('Web verification checks package identity, probe argument order and a dedicated result', t => {
   const dir = mkdtempSync(join(tmpdir(), 'probe test '))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'package'))
@@ -122,6 +122,10 @@ case "$*" in
     exit 0 ;;
   *--dump-config*) echo '# == test-bundle' ;;
   *)
+    case " $* " in
+      *" --patch "*" --no-open "*) ;;
+      *) echo 'expected --patch before --no-open' >&2; exit 2 ;;
+    esac
     echo 'dsh web: http://localhost'
     echo DONE
     if [[ "$REPORT" != no ]]; then echo DONE > "$DSH_PROBE_RESULT"; fi
