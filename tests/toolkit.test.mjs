@@ -247,3 +247,44 @@ test('the optional manager declaration is unnecessary for standalone operation',
   assert.equal(run(...example).status, 0)
   assert.equal(run('--check').status, 0)
 })
+
+test('upstream inclusion preserves managed notes, rejects re-adding a lesson and allows new entries', t => {
+  const home = mkdtempSync(join(tmpdir(), 'lesson roundtrip '))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, 'git-skills')
+  const install = id => {
+    const copy = join(dir, 'snapshots', id)
+    cpSync(root, copy, { recursive: true })
+    const item = { id, name: 'dsh-plugin-dev', path: '.', source: { url: 'demo', ref: 'main' } }
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ items: [item] }))
+    const run = (...args) => spawnSync(process.execPath, [join(copy, 'scripts/record-lesson.mjs'), ...args], {
+      cwd: tmpdir(), encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home }
+    })
+    assert.equal(run('--mode', 'pr').status, 0)
+    return { run, bundled: join(copy, 'references/lessons.md') }
+  }
+  const first = install('11111111-1111-4111-8111-111111111111')
+  const local = first.run('--lessons-path').stdout.trim()
+  const preview = first.run('--dry-run', ...example)
+  assert.equal(preview.status, 0)
+  assert.equal(first.run('local-only', 'fixture', '本地对照', '不提交', 'local test').status, 0)
+  assert.equal(first.run(...example).status, 0)
+  const history = readFileSync(local, 'utf8')
+  assert.equal(readFileSync(first.bundled, 'utf8'), read('references/lessons.md'))
+
+  // Simulate an upgrade whose bundled table now contains just the approved example.
+  const next = install('22222222-2222-4222-8222-222222222222')
+  const updated = read('references/lessons.md') + preview.stdout
+  writeFileSync(next.bundled, updated)
+  assert.equal(next.run('--lessons-path').stdout.trim(), local)
+  assert.equal(next.run('--check').status, 0)
+  const duplicate = next.run(...example)
+  assert.equal(duplicate.status, 1)
+  assert.match(duplicate.stderr, /Duplicate lesson/)
+  assert.equal(readFileSync(local, 'utf8'), history)
+  const fresh = ['new-observation', 'fixture', '升级后记录', '本地追加', 'new test']
+  assert.equal(next.run(...fresh).status, 0)
+  assert.equal(readFileSync(local, 'utf8'), history + '| ' + fresh.join(' | ') + ' |\n')
+  assert.equal(readFileSync(next.bundled, 'utf8'), updated)
+  assert.equal(next.run('--check').status, 0)
+})
