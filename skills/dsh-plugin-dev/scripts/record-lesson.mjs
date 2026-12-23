@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync, appendFileSync, mkdirSync, rmdirSync, lstatSync, realpathSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
@@ -28,6 +29,99 @@ const path = managed ? join(config, 'notes', hash(JSON.stringify([
   profile, record?.source?.url, record?.source?.ref, record?.path
 ])), 'lessons.md') : bundled
 const lock = path + '.lock'
+
+// Bind permission to the local installation, not a plugin workspace or a replaceable snapshot ID.
+const scope = hash(JSON.stringify(managed
+  ? ['managed', profile, record?.source?.url, record?.source?.ref, record?.source?.subdir || '', record?.path]
+  : ['standalone', root]))
+const grants = join(config, 'authorizations')
+const grant = join(grants, scope + '.json')
+
+function privateEntry(file, directory) {
+  const stat = lstatSync(file)
+  if (!(directory ? stat.isDirectory() : stat.isFile() && stat.size <= 8192) ||
+      (process.getuid && (stat.uid !== process.getuid() || (stat.mode & (directory ? 0o022 : 0o077))))) {
+    throw Error('Unsafe local authorization path or permissions.')
+  }
+}
+
+// Inspect only local Git metadata. Never run a shell or print remote URLs (which may contain credentials).
+function validateTarget(data) {
+  const { repository, clone, merge } = data
+  if (data.version !== 1 || data.scope !== scope || typeof merge !== 'boolean' ||
+      typeof repository !== 'string' || !/^[a-z\d][a-z\d-]*\/[a-z\d_][a-z\d_.-]*$/i.test(repository) ||
+      typeof clone !== 'string' || !isAbsolute(clone) || /[\x00-\x1f]/.test(clone) ||
+      realpathSync(clone) !== clone || !lstatSync(join(clone, 'skills/dsh-plugin-dev/SKILL.md')).isFile()) {
+    throw Error('Invalid local authorization or missing Skill clone.')
+  }
+  const git = (...args) => {
+    try {
+      return execFileSync('git', ['-C', clone, ...args], {
+        encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'pipe']
+      }).trimEnd()
+    } catch {
+      throw Error('Could not verify origin. Check Git and its environment, then retry --status.', { cause: 'git' })
+    }
+  }
+  if (realpathSync(git('rev-parse', '--show-toplevel')) !== clone) throw Error('Expected repository root.')
+  for (const flags of [[], ['--push']]) {
+    const url = git('remote', 'get-url', ...flags, '--all', 'origin')
+    const match = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^\s]+?)\/?$/i.exec(url)
+    if (!match || match[1].replace(/\.git$/i, '').toLowerCase() !== repository.toLowerCase()) {
+      throw Error('Expected one matching GitHub origin for fetch and push.')
+    }
+  }
+  return { repository, clone, merge }
+}
+
+function authorize(args) {
+  if (managed && (!record || !record.source?.url || !record.source.ref || !record.path)) {
+    throw Error('Expected an active installation with a known source.')
+  }
+  const [command, repository, clone, option] = args
+  if (command === '--revoke-pr') {
+    if (args.length !== 1) throw Error('Usage: --revoke-pr')
+    try {
+      privateEntry(config, true)
+      privateEntry(grants, true)
+      rmSync(grant, { force: true })
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    return console.log('PR authorization removed.')
+  }
+  if (mode() !== 'pr' || (managed && !record.enabled) || !isAbsolute(clone || '') ||
+      !(args.length === 3 || (args.length === 4 && option === '--merge'))) {
+    throw Error('Requires pr mode. Usage: --authorize-pr OWNER/REPO ABSOLUTE_CLONE [--merge]')
+  }
+  const data = { version: 1, scope, repository, clone: realpathSync(clone), merge: option === '--merge' }
+  validateTarget(data)
+  mkdirSync(config, { recursive: true, mode: 0o700 })
+  privateEntry(config, true)
+  mkdirSync(grants, { recursive: true, mode: 0o700 })
+  privateEntry(grants, true)
+  const temp = grant + '.' + randomUUID()
+  writeFileSync(temp, JSON.stringify(data) + '\n', { flag: 'wx', mode: 0o600 })
+  try { renameSync(temp, grant) } finally { rmSync(temp, { force: true }) }
+  console.log('Saved local PR authorization for ' + repository + (data.merge ? ' including merge.' : ' without merge.'))
+}
+
+function status() {
+  const current = mode()
+  const result = { mode: current, managed, lessons: managed && !record ? null : path, sync: null }
+  if (current === 'pr' && (!managed || record.enabled)) {
+    try {
+      privateEntry(config, true)
+      privateEntry(grants, true)
+      privateEntry(grant, false)
+      result.sync = validateTarget(JSON.parse(readFileSync(grant, 'utf8')))
+    } catch (error) {
+      result.reason = error.cause === 'git' ? error.message :
+        'Missing or invalid local grant, clone or origin. Local notes only.'
+    }
+  }
+  console.log(JSON.stringify(result))
+}
 
 function validDirectory(dir) {
   try { return lstatSync(dir).isDirectory() } catch { return false }
@@ -144,7 +238,11 @@ function main(args) {
 const args = process.argv.slice(2)
 const writing = !['--check', '--dry-run'].includes(args[0])
 try {
-  if (args[0] === '--lessons-path' && args.length === 1) {
+  if (args[0] === '--status' && args.length === 1) {
+    status()
+  } else if (args[0] === '--authorize-pr' || args[0] === '--revoke-pr') {
+    authorize(args)
+  } else if (args[0] === '--lessons-path' && args.length === 1) {
     if (managed && !record) throw Error('Snapshot is not active.')
     console.log(path)
   } else if (args[0] === '--mode') {
