@@ -2,18 +2,43 @@
 import { readFileSync, appendFileSync, mkdirSync, rmdirSync, lstatSync, realpathSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const path = fileURLToPath(new URL('../references/lessons.md', import.meta.url))
-const lock = path + '.lock'
-// Preferences belong to the user and the resolved installation, never to a clone or a package.
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
-const configDir = join(homedir(), '.config', 'dsh-plugin-dev', 'maintenance')
-const setting = join(configDir, createHash('sha256').update(root).digest('hex') + '.txt')
+const profile = dirname(dirname(root))
+const id = basename(root)
+const managed = basename(profile) === 'git-skills' && basename(dirname(root)) === 'snapshots' &&
+  /^[0-9a-f-]{36}$/.test(id)
+const hash = text => createHash('sha256').update(text).digest('hex')
+const config = join(homedir(), '.config', 'dsh-plugin-dev')
+const configDir = managed ? join(profile, 'preferences', id) : join(config, 'maintenance')
+const setting = join(configDir, managed ? 'feature-maintenance.txt' : hash(root) + '.txt')
+
+// A managed snapshot is immutable. Keep local additions across upgrades of the same source.
+function installation() {
+  try {
+    const data = JSON.parse(readFileSync(join(profile, 'state.json'), 'utf8'))
+    return data.items.find(i => i.id === id && i.name === 'dsh-plugin-dev')
+  } catch { return undefined }
+}
+const record = managed && installation()
+const bundled = join(root, 'references', 'lessons.md')
+const path = managed ? join(config, 'notes', hash(JSON.stringify([
+  profile, record?.source?.url, record?.source?.ref, record?.path
+])), 'lessons.md') : bundled
+const lock = path + '.lock'
+
+function validDirectory(dir) {
+  try { return lstatSync(dir).isDirectory() } catch { return false }
+}
 
 function mode() {
+  if (managed && !record) return 'off'
   try {
+    if (managed && !(validDirectory(dirname(configDir)) && validDirectory(configDir))) return 'off'
+    const info = lstatSync(setting)
+    if (!info.isFile() || info.size > 128) return 'off'
     const value = readFileSync(setting, 'utf8').trim()
     if (value === 'local' || value === 'pr') return value
   } catch (error) {
@@ -28,6 +53,13 @@ function configure(args) {
   const value = args[1]
   if (args.length !== 2 || !['off', 'local', 'pr'].includes(value)) {
     throw Error('Usage: --mode [off|local|pr]')
+  }
+  if (managed) {
+    if (!record) throw Error('Snapshot is not active.')
+    for (const folder of [dirname(configDir), configDir]) {
+      try { mkdirSync(folder, { mode: 0o700 }) } catch (e) { if (e.code !== 'EEXIST') throw e }
+      if (!validDirectory(folder)) throw Error('Invalid preferences directory.')
+    }
   }
   if (value === 'off') {
     rmSync(setting, { force: true })
@@ -64,12 +96,7 @@ function row(fields) {
   return '| ' + fields.join(' | ') + ' |'
 }
 
-function main(args) {
-  const check = args.length === 1 && args[0] === '--check'
-  const preview = args[0] === '--dry-run'
-  if (preview) args.shift()
-  if (!lstatSync(path).isFile()) throw Error('Expected a regular lessons.md')
-  const original = readFileSync(path, 'utf8')
+function validateTable(original) {
   const source = original.replace(/\r\n/g, '\n')
   const marker = '| --- | --- | --- | --- | --- |\n'
   const parts = source.split(marker)
@@ -78,9 +105,35 @@ function main(args) {
   for (const line of lines) {
     if (row(line.slice(2, -2).split(' | ')) !== line) throw Error('Invalid lesson row')
   }
+}
+
+function main(args) {
+  const check = args.length === 1 && args[0] === '--check'
+  const preview = args[0] === '--dry-run'
+  if (preview) args.shift()
+  let original
+  let create = false
+  try {
+    if (!lstatSync(path).isFile()) throw Error('Expected a regular lessons.md')
+    original = readFileSync(path, 'utf8')
+  } catch (e) {
+    if (!managed || e.code !== 'ENOENT') throw e
+    original = '# 本地经验\n\n| 稳定键 | 适用版本与场景 | 复现条件 | 处理与回归断言 | 验证依据 |\n| --- | --- | --- | --- | --- |\n'
+    create = true
+  }
+  if (managed) {
+    validateTable(readFileSync(bundled, 'utf8'))
+    // A published lesson can appear in both the bundle and the private history.
+    if (check) console.log('Verified bundled rows:', keys.size)
+    if (!check) row(args)
+    keys.clear()
+    entries.clear()
+  }
+  validateTable(original)
   if (check) return console.log('Verified lesson rows:', keys.size)
   const next = row(args)
   if (preview) return console.log(next)
+  if (create) writeFileSync(path, original, { flag: 'wx', mode: 0o600 })
   if (!lstatSync(path).isFile() || readFileSync(path, 'utf8') !== original) {
     throw Error('Lessons changed. Review the current file before retrying.')
   }
@@ -91,11 +144,15 @@ function main(args) {
 const args = process.argv.slice(2)
 const writing = !['--check', '--dry-run'].includes(args[0])
 try {
-  if (args[0] === '--mode') {
+  if (args[0] === '--lessons-path' && args.length === 1) {
+    if (managed && !record) throw Error('Snapshot is not active.')
+    console.log(path)
+  } else if (args[0] === '--mode') {
     configure(args)
   } else {
     if (writing) {
       if (mode() === 'off') throw Error('Skill maintenance is off. Use --dry-run for a read-only preview.')
+      if (managed) mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
       mkdirSync(lock)
     }
     try { main(args) } finally { if (writing) rmdirSync(lock) }

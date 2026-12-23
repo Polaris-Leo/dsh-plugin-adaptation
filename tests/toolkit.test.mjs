@@ -202,3 +202,48 @@ esac
   assert.equal(completed.status, 0, completed.stderr)
   assert.match(completed.stdout, /supplied probe/)
 })
+
+test('managed snapshots share the declared mode, isolate local lessons and ignore stale snapshots', t => {
+  const home = mkdtempSync(join(tmpdir(), 'skill profile '))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, 'git-skills')
+  const id = '11111111-1111-4111-8111-111111111111'
+  const copy = join(dir, 'snapshots', id)
+  cpSync(root, copy, { recursive: true })
+  const state = { items: [{ name: 'dsh-plugin-dev', id, source: { url: 'demo', ref: 'main' } }] }
+  writeFileSync(join(dir, 'state.json'), JSON.stringify(state))
+  const run = (...args) => spawnSync(process.execPath, [join(copy, 'scripts/record-lesson.mjs'), ...args], {
+    cwd: tmpdir(), encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home }
+  })
+  const spec = JSON.parse(read('git-skill-settings.json'))
+  assert.equal(spec.version, 1)
+  const [control] = spec.settings
+  assert.equal(control.key, 'maintenance')
+  assert.deepEqual(control.options.map(o => o.value), ['off', 'local', 'pr'])
+  assert.equal(control.default, 'off')
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  assert.equal(run(...example).status, 1)
+  const pref = join(dir, 'preferences', id, 'feature-maintenance.txt')
+  mkdirSync(dirname(pref), { recursive: true })
+  writeFileSync(pref, 'local\n')
+  assert.equal(run('--mode').stdout.trim(), 'local')
+  assert.equal(run(...example).status, 0)
+  assert.equal(readFileSync(join(copy, 'references/lessons.md'), 'utf8'), read('references/lessons.md'))
+  assert.match(readFileSync(run('--lessons-path').stdout.trim(), 'utf8'), /test-theme/)
+  assert.equal(run('--mode', 'pr').status, 0)
+  assert.equal(readFileSync(pref, 'utf8').trim(), 'pr')
+  assert.equal(run('--mode', 'off').status, 0)
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  writeFileSync(pref, 'pr\n')
+  writeFileSync(join(dir, 'state.json'), JSON.stringify({items: []}))
+  assert.equal(run('--mode').stdout.trim(), 'off')
+  assert.equal(run('--mode', 'pr').status, 1)
+})
+
+test('the optional manager declaration is unnecessary for standalone operation', t => {
+  const { table, run } = fixture(t)
+  rmSync(join(dirname(table), '../git-skill-settings.json'))
+  assert.equal(run('--mode').stdout.trim(), 'local')
+  assert.equal(run(...example).status, 0)
+  assert.equal(run('--check').status, 0)
+})

@@ -13,6 +13,7 @@ description: 开发、调试、适配和验证 DeepSeek Harness（DSH）插件�
 - **升级或兼容性检查**。核对本机 CLI、上游发行版和 npm 实际归档。分别报告必须修改、可选优化、已兼容和证据不足的部分。仅要求检查时止于诊断。按需读[版本适配与故障定位](references/compatibility.md)。涉及工具捕获与恢复时参照 [Lazy Tools 的 rc.3 迁移记录](references/rc3-lazy-tools.md)。
 - **页面、压缩策略或工具可见性**。用[两个实战案例](references/cases.md)选择相关回归用例。保留原有配置键与工具 ID，区分编辑范围、预览对象和实际执行范围。
 - **动态技能、并发和缓存**。按[技能管理器回归方法](references/skill-provider.md)区分目录、正文和已有会话菜单，覆盖双窗口、跨进程、异常退出和损坏快照。
+- **可选功能设置**。需要在 Git 技能管理器里显示开关或单选项时，按[独立声明规范](references/git-skill-settings.md)接入，保留无插件时的使用方式。
 - **后台对话、回合结束自动收集或进度展示**。读[后台任务与回合状态](references/background-tasks.md)，按任务选择无会话请求或独立 Agent，验证前台隔离、取消和状态归属。
 - **验证与发布**。读[验收与发布流程](references/release.md)。使用[隔离 Web 验证脚本](scripts/verify-web.sh)测试可信归档。脚本只做本地安装与启动检查，可接入项目自己的功能探针，不会推送或发布。验收表和可复用 GitHub Actions 见[适配工作流](references/workflow.md)。
 
@@ -24,5 +25,5 @@ description: 开发、调试、适配和验证 DeepSeek Harness（DSH）插件�
 4. 按仓库锁文件构建，检查发布归档。在独立的 `DSH_HOME` 逐项证明安装、bundle 生效、宿主启动和用户可见的功能。用真实 DSH 搭配本地模拟模型，区分浏览器、Desktop 原生窗口和外部模型服务的实测范围。
 5. 对本工作流，**只有获得发布授权、最终归档通过本地 DSH 功能验证、对应 PR 已合入默认分支**，才可向 npm 发布。按合并提交重新构建并比对归档。内容不同先排查和复验。发布后验证目标标签、回下载内容与完整性。GitHub 推送、合并、Release 和 npm 发布分别遵循本次授权。这个 Skill 自身按独立目录维护。
 6. **维护本 Skill 默认关闭**。插件开发完成后，按用户当次要求和[本机维护设置](references/continuous-improvement.md)决定是否回写。只读任务、用户要求跳过或未明确启用时，直接交付插件工作，不要求复盘、修改 Skill、安装 Git 或发起 PR。不要自行开启维护。
-7. 如需判断已启用的模式，运行 `node "$SKILL_DIR/scripts/record-lesson.mjs" --mode`，其中 `SKILL_DIR` 是当前可信 Skill 的源码目录。脚本不可用、结果异常或 `off` 均按关闭处理。`local` 只在本地复盘并用[记录脚本](scripts/record-lesson.mjs)或编辑指南回写已验证的结论，禁止为此提交或联网。`pr` 仅在另有明确的目标仓库与操作授权时才同步这些变更。缺少权限、无法建 PR/MR 或没有差异时跳过同步，保留本地成果，继续交付插件。
+7. 如需判断已启用的模式，运行 `node "$SKILL_DIR/scripts/record-lesson.mjs" --mode`，其中 `SKILL_DIR` 是当前可信 Skill 的目录。托管技能通过同一脚本的 `--lessons-path` 定位本地补充经验，存在时与内置经验一起查阅。不得直接编辑托管快照。脚本不可用、结果异常或 `off` 均按关闭处理。`local` 只在本地复盘并用[记录脚本](scripts/record-lesson.mjs)或编辑指南回写已验证的结论，禁止为此提交或联网。`pr` 仅在另有明确的目标仓库与操作授权时才同步这些变更。缺少权限、无法建 PR/MR 或没有差异时跳过同步，保留本地成果，继续交付插件。
 8. 交付时说明版本、验证环境、通过与未测项。仅维护启用时说明经验变更及同步结果。仅在确有结果时提供 PR、发布版本、校验结果或截图。用户中途追加需求时，核对最终测试的文件与准备发布的文件一致。
