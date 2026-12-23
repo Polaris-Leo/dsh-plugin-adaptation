@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "settings": [
+    {
+      "key": "maintenance",
+      "type": "choice",
+      "label": "自进化模式",
+      "default": "off",
+      "options": [
+        { "value": "off", "label": "关闭", "description": "使用已有经验，不回写、不提交。" },
+        { "value": "local", "label": "仅本地优化", "description": "将验证过的经验保存在本机，不提交到远端。" },
+        { "value": "pr", "label": "自动提交 PR", "description": "有新经验且已获仓库授权时，由 Agent 提交 PR。无权限时仅保存在本机。" }
+      ]
+    }
+  ]
+}

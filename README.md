@@ -41,7 +41,9 @@
 | 只在本地积累经验，不提交修改 | `node skills/dsh-plugin-dev/scripts/record-lesson.mjs --mode local` |
 | 本地回写并按授权同步 | `node skills/dsh-plugin-dev/scripts/record-lesson.mjs --mode pr` |
 
-设置仅对当前用户和当前 Skill 真实目录生效。关闭不会清空已积累的经验。也可只对当次任务说“这次不优化 Skill”或“这次不要提交 PR”。其余插件开发和验收流程不受影响。
+使用 Git 技能管理器 0.1.7 及以上版本时，可在已安装的 dsh-plugin-dev 下直接选择自进化模式。独立的 [git-skill-settings.json](skills/dsh-plugin-dev/git-skill-settings.json) 声明控件，参见[通用接入规范](skills/dsh-plugin-dev/references/git-skill-settings.md)。其他工具无需解析该文件。托管模式只影响对应配置，兼容升级保留选项。本地补充经验单独保存，可用记录脚本的 `--lessons-path` 查找。
+
+独立安装的设置仅对当前用户和当前 Skill 真实目录生效。关闭不会清空已积累的经验。也可只对当次任务说“这次不优化 Skill”或“这次不要提交 PR”。其余插件开发和验收流程不受影响。
 
 脚本只处理本地文件。`pr` 模式仍需另行授权 Agent 操作指定仓库。没有权限、无法创建 PR/MR 或没有差异时跳过同步，不阻塞插件交付。详见[本机偏好、回写和同步流程](skills/dsh-plugin-dev/references/continuous-improvement.md)。维护者可在仓库根目录用 Node.js 24 运行 `node --test`。
 
