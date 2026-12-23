@@ -45,6 +45,8 @@
 
 独立安装的设置仅对当前用户和当前 Skill 真实目录生效。关闭不会清空已积累的经验。也可只对当次任务说“这次不优化 Skill”或“这次不要提交 PR”。其余插件开发和验收流程不受影响。
 
-脚本只处理本地文件。`pr` 模式仍需另行授权 Agent 操作指定仓库。没有权限、无法创建 PR/MR 或没有差异时跳过同步，不阻塞插件交付。详见[本机偏好、回写和同步流程](skills/dsh-plugin-dev/references/continuous-improvement.md)。维护者可在仓库根目录用 Node.js 24 运行 `node --test`。
+希望在默认工作区自动提 PR 时，在实际使用的 Skill 目录中选好 `pr`，然后用 `node scripts/record-lesson.mjs --authorize-pr OWNER/REPO "/absolute/path/to/clone"` 保存对指定 Skill 仓库的本机授权。默认只提 PR，明确允许合并才追加 `--merge`。用 `--status` 检查，用 `--revoke-pr` 撤销。无需项目 AGENTS.md。当前 Agent 在插件任务中执行维护，脚本不会自行推送或启动后台任务。
+
+没有权限、无法创建 PR/MR 或没有差异时跳过同步，不阻塞插件交付。详见[本机偏好、回写和同步流程](skills/dsh-plugin-dev/references/continuous-improvement.md)。维护者可在仓库根目录用 Node.js 24 运行 `node --test`。
 
 [MIT 许可](LICENSE)
