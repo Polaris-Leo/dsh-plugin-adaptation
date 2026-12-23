@@ -52,6 +52,15 @@ export DSH_HOME="$(mktemp -d)" DSH_TELEMETRY_DISABLED=1
 - 不要外发带登录参数的 URL、完整配置、密钥或包含会话的日志。使用本机 Desktop 内置 CLI 启动 Web 仍属于 Web 验收。需要实际变更日常 Desktop 时，先核对授权、安装来源、正在运行的进程和用户配置。完全退出应用后再用[自带 CLI](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/apps/desktop/README.zh.md#bundled-command-runtime)执行 `dsh plugin --profile desktop add <package-spec>`，重开应用检查状态。
 - 分别记录每版 CLI、安装与激活、原生行为、页面操作。保留失败反例，修复后重新验证最终归档。仅打印工具名、首页可达、CI 通过，都不足以证明实际功能。
 
+### 从插件页升级本地归档
+
+上面的退出步骤适用于在应用外执行 CLI。使用宿主的插件管理服务升级时，保留发起操作的窗口，验证 DSH 如何重新加载插件。以下流程在 DSH 0.3.0-rc.1 至 rc.4 Web 和 rc.4 macOS Desktop 验证过。
+
+1. 用独立的 `DSH_HOME` 安装旧版，保存一项可复查的设置。通过 `pluginManager.listBundles` 检查安装来源。rc.4 Web 对本地 `.tgz` 调用 `listVersions` 返回 `not-updatable`，不能据此判断已经是最新版。注册表来源的 `listVersions` 和 `updateBundle` 需要另测。
+2. 由服务端检查所有者权限、配置可写性、可信来源、版本、兼容范围和归档摘要。只允许安装本次检查过的目标，避免让页面直接传入安装地址。调用 `pluginManager.installBundle(file, { expected: { name, version } })`。保留当前配置的 `file:` 依赖引用的归档。
+3. 先用摘要正确、包内版本与预期不符的可信测试包。确认升级失败后原版仍可使用，设置未变。再换成正确新版，通过同一入口升级。两次操作都可能卸载插件页并切回已安装列表。可在发起窗口短时保存目标版本，重新加载后由 `shell.overlay` 复查并显示结果。
+4. 重启前分别核对磁盘包、服务端运行代码和页面版本。三者均为目标版本时才提示升级生效。重新打开插件页操作一项原有功能，再重启宿主复查版本和设置。退出隔离宿主后清理测试配置、归档和日志。
+
 ## 获得发布授权后的顺序
 
 1. 确认工作范围、用户授权和本地 DSH 功能验收。提交实际测试过的变更，按仓库规则开 PR，复核目标分支、最后提交、检查与审查。合并需要相应授权。跳过的检查记为跳过。
