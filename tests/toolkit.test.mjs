@@ -288,3 +288,103 @@ test('upstream inclusion preserves managed notes, rejects re-adding a lesson and
   assert.equal(readFileSync(next.bundled, 'utf8'), updated)
   assert.equal(next.run('--check').status, 0)
 })
+
+test('managed notes follow profile, source and ref while mode follows each snapshot', t => {
+  const home = mkdtempSync(join(tmpdir(), 'lesson scope '))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, 'git-skills')
+  const ids = [
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    '44444444-4444-4444-8444-444444444444'
+  ]
+  const run = (id, ...args) => spawnSync(process.execPath, [
+    join(dir, 'snapshots', id, 'scripts/record-lesson.mjs'), ...args
+  ], {
+    cwd: tmpdir(), encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home }
+  })
+  const install = (id, ref) => {
+    const copy = join(dir, 'snapshots', id)
+    cpSync(root, copy, { recursive: true })
+    const item = { id, name: 'dsh-plugin-dev', path: 'skills/dsh-plugin-dev', source: { url: 'demo', ref } }
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ items: [item] }))
+    return copy
+  }
+  const setMode = (id, value) => {
+    const file = join(dir, 'preferences', id, 'feature-maintenance.txt')
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, value + '\n')
+  }
+  const cleanup = id => {
+    rmSync(join(dir, 'snapshots', id), { recursive: true, force: true })
+    rmSync(join(dir, 'preferences', id), { recursive: true, force: true })
+  }
+  const lesson = key => [key, 'fixture', '场景 ' + key, '断言 ' + key, 'scope test']
+  const table = path => readFileSync(path, 'utf8')
+  const rows = (path, keys) => {
+    const content = table(path)
+    for (const key of keys) assert.ok(content.includes('| ' + key + ' |'), key)
+    return content
+  }
+  const missing = (path, keys) => {
+    const content = table(path)
+    for (const key of keys) assert.ok(!content.includes('| ' + key + ' |'), key)
+  }
+
+  const first = install(ids[0], 'main')
+  const firstBundled = readFileSync(join(first, 'references/lessons.md'), 'utf8')
+  assert.equal(run(ids[0], '--mode').stdout.trim(), 'off')
+  const mainPath = run(ids[0], '--lessons-path').stdout.trim()
+  setMode(ids[0], 'pr')
+  assert.equal(run(ids[0], '--mode').stdout.trim(), 'pr')
+  assert.equal(run(ids[0], ...lesson('scope-main-one')).status, 0)
+  rows(mainPath, ['scope-main-one'])
+  assert.equal(readFileSync(join(first, 'references/lessons.md'), 'utf8'), firstBundled)
+
+  const second = install(ids[1], 'main')
+  setMode(ids[1], 'pr')
+  assert.equal(run(ids[1], '--mode').stdout.trim(), 'pr')
+  assert.equal(run(ids[1], '--lessons-path').stdout.trim(), mainPath)
+  assert.equal(run(ids[1], ...lesson('scope-main-two')).status, 0)
+  rows(mainPath, ['scope-main-one', 'scope-main-two'])
+  assert.equal(readFileSync(join(second, 'references/lessons.md'), 'utf8'), firstBundled)
+
+  const third = install(ids[2], 'alt')
+  assert.equal(run(ids[2], '--mode').stdout.trim(), 'off')
+  const altPath = run(ids[2], '--lessons-path').stdout.trim()
+  assert.notEqual(altPath, mainPath)
+  const mainBeforeAlt = table(mainPath)
+  const thirdBundled = readFileSync(join(third, 'references/lessons.md'), 'utf8')
+  assert.equal(run(ids[2], ...lesson('scope-alt-one')).status, 1)
+  assert.equal(run(ids[2], '--dry-run', ...lesson('scope-alt-one')).status, 0)
+  setMode(ids[2], 'local')
+  assert.equal(run(ids[2], '--mode').stdout.trim(), 'local')
+  assert.equal(run(ids[2], ...lesson('scope-alt-one')).status, 0)
+  rows(altPath, ['scope-alt-one'])
+  missing(altPath, ['scope-main-one', 'scope-main-two'])
+  assert.equal(table(mainPath), mainBeforeAlt)
+  assert.equal(readFileSync(join(third, 'references/lessons.md'), 'utf8'), thirdBundled)
+  cleanup(ids[0])
+  cleanup(ids[1])
+  cleanup(ids[2])
+  assert.equal(table(mainPath), mainBeforeAlt)
+  rows(altPath, ['scope-alt-one'])
+
+  const fourth = install(ids[3], 'main')
+  assert.equal(run(ids[3], '--mode').stdout.trim(), 'off')
+  assert.equal(run(ids[3], '--lessons-path').stdout.trim(), mainPath)
+  rows(mainPath, ['scope-main-one', 'scope-main-two'])
+  missing(mainPath, ['scope-alt-one'])
+  assert.equal(run(ids[3], ...lesson('scope-main-three')).status, 1)
+  assert.equal(table(mainPath), mainBeforeAlt)
+  setMode(ids[3], 'pr')
+  assert.equal(run(ids[3], '--mode').stdout.trim(), 'pr')
+  assert.equal(run(ids[3], ...lesson('scope-main-three')).status, 0)
+  rows(mainPath, ['scope-main-one', 'scope-main-two', 'scope-main-three'])
+  missing(mainPath, ['scope-alt-one'])
+  rows(altPath, ['scope-alt-one'])
+  missing(altPath, ['scope-main-one', 'scope-main-two', 'scope-main-three'])
+  assert.equal(readFileSync(join(fourth, 'references/lessons.md'), 'utf8'), firstBundled)
+  assert.equal(run(ids[3], '--check').status, 0)
+})
