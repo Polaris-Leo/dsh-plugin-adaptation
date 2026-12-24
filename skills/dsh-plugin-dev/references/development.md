@@ -102,7 +102,13 @@
 
 ## 设置页选择宿主目录
 
-DSH 0.3.0-rc.1 至 rc.4 可在插件页组件中使用宿主传入的 `renderFactorySlot`。用户点击浏览时渲染 `directory.browser`，传入 `open`、`busy`、`onPicked`、`onCancel`、`onError`。三种结果都要结束本次选择。取消保留草稿，选中才提交路径校验。提供手动输入和缺少选择器时的回退入口。列表按实际路径去重，筛选行使用稳定路径定位，保存完整列表。
+DSH 0.3.0-rc.1 至 rc.5 可在插件页组件中使用宿主传入的 `renderFactorySlot`。用户点击浏览时渲染 `directory.browser`，传入 `open`、`busy`、`onPicked`、`onCancel`、`onError`。三种结果都要结束本次选择。取消保留草稿，选中才提交路径校验。提供手动输入和缺少选择器时的回退入口。列表按实际路径去重，筛选行使用稳定路径定位，保存完整列表。
 
 - **Web**。使用独立配置并绑定回环地址，在测试进程启动时设置模拟的非空 `SSH_CONNECTION` 以触发宿主内浏览界面。打开选择器，通过「编辑路径」导航到带空格的临时目录，确认打开后列表应增加一行。再添加其他目录，使筛选结果只剩一行，编辑或移除该行，清除筛选后检查其余路径。保留筛选执行扫描和保存，重新载入核对全部路径。四版均通过。
 - **Desktop**。在单独的 `DSH_HOME` 和 Electron 用户数据目录中启动测试实例。rc.4 macOS 的自动化用例仅在该测试实例中模拟 Electron 的 `dialog.showOpenDialog` 返回值，先取消再返回有效目录。核对取消未添加条目、下一次选择只新增一行以及后续扫描结果。此方法覆盖真实窗口和选择器调用链，不证明系统面板的交互。结束时关闭测试实例并清理临时目录。
+
+### 验证 Windows 桌面端要求的系统选择器
+
+1. 先对照「添加工作区」。`directory.browser` 会依据宿主启动环境选择界面。插件需要 Windows 系统目录窗口时，检查桌面端写入的 `document.documentElement.dataset.platform` 是否为 `win32`，并确认 `__DSH_DIRECTORY_PICKER__.pick` 可调用。通过宿主的 `renderFactorySlot` 渲染 `directory.browser.native`，保留访问控制和路径校验。仅凭浏览器报告的 Win32 无法判断它与宿主是否在同一台机器。
+2. [本地技能 PR #2](https://github.com/Polaris-Leo/dsh-local-skills/pull/2) 在隔离的 macOS rc.5 Desktop 中分别以普通环境和模拟 SSH 环境启动。将测试窗口的平台标记设为 `win32`，保留真实桌面桥，只模拟 Electron 对话框结果。内置浏览模式下 0.1.14 未调用原生接口，0.1.15 在两种环境中添加和编辑都触发原生接口。取消应保留草稿，失败可以重试。挂起选择，切回输入路径，再返回旧选择，确认输入和列表未被覆盖。
+3. 在 rc.1 至 rc.5 Web 模拟 Windows 浏览器，不提供桌面桥。检查仍能通过内置浏览器添加带空格和中文的目录，编辑取消后原路径不变。结束后清理测试实例与配置。以上模拟覆盖调用链，实际 Windows 窗口的外观和焦点需在真机另测。
