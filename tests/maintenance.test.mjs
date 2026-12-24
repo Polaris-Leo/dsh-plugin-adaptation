@@ -105,3 +105,23 @@ test('local and off block sync and invalid grants preserve local recording witho
   assert.equal(run('fallback-case', 'fixture', '场景', '步骤', '回归测试').status, 0)
   assert.match(readFileSync(status(run).lessons, 'utf8'), /fallback-case/)
 })
+
+test('managed identity uses the declared name even when the slash command changes', t => {
+  const { install, home, clone } = setup(t)
+  const run = install(1)
+  run('--mode', 'pr')
+  assert.equal(run('--authorize-pr', target, clone).status, 0)
+  const before = status(run)
+  const state = join(home, 'desktop/git-skills/state.json')
+  const data = JSON.parse(readFileSync(state, 'utf8'))
+  const rename = (name, originalName) => {
+    Object.assign(data.items[0], { name, originalName })
+    writeFileSync(state, JSON.stringify(data))
+  }
+  rename('dev', 'dsh-plugin-dev')
+  assert.deepEqual(status(run), before)
+  rename('dsh-plugin-dev', 'unrelated')
+  assert.equal(status(run).mode, 'off')
+  assert.equal(status(run).lessons, null)
+  assert.equal(status(run).sync, null)
+})

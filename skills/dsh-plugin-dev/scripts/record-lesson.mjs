@@ -20,7 +20,7 @@ const setting = join(configDir, managed ? 'feature-maintenance.txt' : hash(root)
 function installation() {
   try {
     const data = JSON.parse(readFileSync(join(profile, 'state.json'), 'utf8'))
-    return data.items.find(i => i.id === id && i.name === 'dsh-plugin-dev')
+    return data.items.find(i => i.id === id && (i.originalName ?? i.name) === 'dsh-plugin-dev')
   } catch { return undefined }
 }
 const record = managed && installation()
